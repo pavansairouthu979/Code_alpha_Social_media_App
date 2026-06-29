@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore – ConnectHub</title>
+  <meta name="description" content="Explore trending tech content, coding tips, AI insights, quizzes and more on ConnectHub.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <style>
+    /* ── Explore Page Layout ─────────────────────────────── */
+    body { overflow-x: hidden; }
+
+    .explore-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 5.2rem 1rem 3rem;
+    }
+
+    /* ── Search Bar ──────────────────────────────────────── */
+    .exp-search-row {
+      position: relative;
+      margin-bottom: 0.85rem;
+    }
+    .exp-search-row svg {
+      position: absolute;
+      left: 14px; top: 50%;
+      transform: translateY(-50%);
+      width: 18px; height: 18px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    #exp-search {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-round);
+      padding: 0.7rem 1rem 0.7rem 2.75rem;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      font-family: var(--font-family);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #exp-search:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
+    }
+    #exp-search::placeholder { color: var(--text-muted); }
+
+    /* ── Category Pills Strip ────────────────────────────── */
+    .exp-cats {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .exp-cats::-webkit-scrollbar { display: none; }
+    .exp-cat-pill {
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border-color);
+      border-radius: 9999px;
+      padding: 0.38rem 0.85rem;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+      font-family: var(--font-family);
+    }
+    .exp-cat-pill:hover { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+    .exp-cat-pill.active {
+      background: var(--primary-color);
+      color: #fff;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 16px rgba(99,102,241,0.4);
+    }
+
+    /* ── Instagram-style Masonry Grid ────────────────────── */
+    .exp-grid {
+      columns: 4 220px;
+      column-gap: 0.6rem;
+    }
+    @media (max-width: 1100px) { .exp-grid { columns: 3 200px; } }
+    @media (max-width: 700px)  { .exp-grid { columns: 2 160px; } }
+    @media (max-width: 440px)  { .exp-grid { columns: 2 140px; } }
+
+    /* ── Individual Cards ────────────────────────────────── */
+    .exp-card {
+      break-inside: avoid;
+      margin-bottom: 0.6rem;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      background: rgba(16,23,42,0.8);
+      border: 1px solid rgba(255,255,255,0.07);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .exp-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+      z-index: 2;
+    }
+
+    /* Image card */
+    .exp-img { width: 100%; display: block; object-fit: cover; }
+    .exp-img-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.7) 100%);
+      opacity: 0;
+      transition: opacity 0.22s;
+      display: flex;
+      align-items: flex-end;
+      padding: 0.75rem;
+    }
+    .exp-card:hover .exp-img-overlay { opacity: 1; }
+    .exp-img-stats {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Type badge */
+    .exp-badge {
+      position: absolute;
+      top: 8px; left: 8px;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(8px);
+    }
+    .exp-badge.reel  { background: rgba(244,63,94,0.8); }
+    .exp-badge.code  { background: rgba(99,102,241,0.85); }
+    .exp-badge.quiz  { background: rgba(16,185,129,0.8); }
+    .exp-badge.tip   { background: rgba(251,191,36,0.8); color: #1a1a1a; }
+    .exp-badge.proj  { background: rgba(139,92,246,0.8); }
+
+    /* Code snippet card */
+    .exp-code-card { padding: 0; }
+    .exp-code-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.8rem;
+      background: rgba(0,0,0,0.4);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .exp-code-dots span {
+      display: inline-block;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+    }
+    .exp-code-dots span:nth-child(1) { background: #ff5f57; }
+    .exp-code-dots span:nth-child(2) { background: #fec12f; }
+    .exp-code-dots span:nth-child(3) { background: #29c940; }
+    .exp-code-head .lang { font-size: 0.72rem; color: var(--text-muted); margin-left: auto; font-family: 'JetBrains Mono', monospace; }
+    .exp-code-body {
+      padding: 0.75rem;
+      overflow: hidden;
+      max-height: 180px;
+    }
+    .exp-code-body pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      line-height: 1.55;
+      color: #a9b1d6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+    .exp-code-foot {
+      padding: 0.5rem 0.8rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Quiz / MCQ card */
+    .exp-quiz-card { padding: 1rem; }
+    .exp-quiz-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .exp-quiz-q {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.5;
+      margin-bottom: 0.75rem;
+    }
+    .exp-quiz-opts { display: flex; flex-direction: column; gap: 0.4rem; }
+    .exp-quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-family: var(--font-family);
+      transition: all 0.18s;
+      text-align: left;
+    }
+    .exp-quiz-opt:hover { background: rgba(99,102,241,0.12); border-color: rgba(99,102,241,0.3); color: var(--text-primary); }
+    .exp-quiz-opt.correct { background: rgba(16,185,129,0.18); border-color: #10b981; color: #34d399; }
+    .exp-quiz-opt.wrong   { background: rgba(244,63,94,0.15);  border-color: #f43f5e; color: #fb7185; }
+    .exp-quiz-opt-key {
+      font-size: 0.7rem;
+      font-weight: 700;
+      width: 18px; height: 18px;
+      border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+
+    /* Tip / Fact card */
+    .exp-tip-card { padding: 1rem 1rem 0.9rem; }
+    .exp-tip-emoji { font-size: 1.6rem; margin-bottom: 0.5rem; }
+    .exp-tip-title { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem; }
+    .exp-tip-body  { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* Gradient info card */
+    .exp-grad-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 1rem;
+    }
+    .exp-grad-bg { position: absolute; inset: 0; opacity: 0.85; }
+    .exp-grad-content { position: relative; z-index: 1; }
+    .exp-grad-emoji { font-size: 1.8rem; margin-bottom: 0.5rem; display: block; }
+    .exp-grad-title { font-size: 0.9rem; font-weight: 700; color: #fff; margin-bottom: 0.25rem; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+    .exp-grad-sub   { font-size: 0.74rem; color: rgba(255,255,255,0.75); }
+    .exp-grad-tags  { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .exp-grad-tag   { font-size: 0.67rem; background: rgba(0,0,0,0.3); color: rgba(255,255,255,0.8); padding: 0.15rem 0.45rem; border-radius: 9999px; }
+
+    /* Reel preview card */
+    .exp-reel-card { position: relative; overflow: hidden; min-height: 200px; }
+    .exp-reel-thumb { width: 100%; display: block; object-fit: cover; min-height: 200px; max-height: 340px; }
+    .exp-reel-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.8) 100%);
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 0.75rem;
+    }
+    .exp-reel-play {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px);
+      transition: background 0.2s;
+    }
+    .exp-card:hover .exp-reel-play { background: rgba(255,255,255,0.35); }
+    .exp-reel-play svg { width: 18px; height: 18px; fill: white; margin-left: 3px; }
+    .exp-reel-user { font-size: 0.75rem; font-weight: 700; color: #fff; }
+    .exp-reel-cap  { font-size: 0.7rem; color: rgba(255,255,255,0.75); margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Skeleton Loaders ────────────────────────────────── */
+    .exp-skel-grid {
+      columns: 4 220px; column-gap: 0.6rem;
+    }
+    @media (max-width: 1100px) { .exp-skel-grid { columns: 3 200px; } }
+    @media (max-width: 700px)  { .exp-skel-grid { columns: 2 160px; } }
+    .exp-skel-item { break-inside: avoid; margin-bottom: 0.6rem; border-radius: 12px; overflow: hidden; }
+
+    /* ── Load More ───────────────────────────────────────── */
+    .exp-load-more {
+      display: flex;
+      justify-content: center;
+      margin: 2rem 0 1rem;
+    }
+    .exp-load-more button {
+      background: rgba(99,102,241,0.15);
+      border: 1px solid rgba(99,102,241,0.4);
+      color: #a5b4fc;
+      padding: 0.65rem 2rem;
+      border-radius: 9999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: var(--font-family);
+      transition: all 0.2s;
+    }
+    .exp-load-more button:hover {
+      background: var(--primary-color);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(99,102,241,0.4);
+    }
+
+    /* ── Empty State ─────────────────────────────────────── */
+    .exp-empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .exp-empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+    /* ── Detail Lightbox ─────────────────────────────────── */
+    #exp-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(8px);
+    }
+    #exp-lightbox.open { display: flex; }
+    .exp-lb-inner {
+      background: rgba(16,23,42,0.98);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      animation: lbIn 0.22s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes lbIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+    .exp-lb-close {
+      position: absolute; top: 12px; right: 14px;
+      background: rgba(255,255,255,0.1);
+      border: none; color: #fff;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 10;
+    }
+    .exp-lb-close:hover { background: rgba(255,255,255,0.2); }
+    #exp-lb-content { padding: 1.5rem; }
+
+    /* ── Section Title Row ───────────────────────────────── */
+    .exp-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.85rem;
+    }
+    .exp-title-row h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .exp-title-row h1 span { color: var(--primary-color); }
+    .exp-shuffle-btn {
+      font-size: 0.8rem;
+      color: var(--primary-color);
+      cursor: pointer;
+      font-weight: 600;
+      background: none;
+      border: none;
+      font-family: var(--font-family);
+    }
+    .exp-shuffle-btn:hover { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+
+  <div class="explore-wrap">
+
+    <!-- Search Bar -->
+    <div class="exp-search-row">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+      </svg>
+      <input type="text" id="exp-search" placeholder="Search topics, creators, hashtags…" autocomplete="off">
+    </div>
+
+    <!-- Category Pills -->
+    <div class="exp-cats" id="exp-cats"></div>
+
+    <!-- Title Row -->
+    <div class="exp-title-row" id="exp-title-row">
+      <h1 id="exp-title">✨ For <span>You</span></h1>
+      <button class="exp-shuffle-btn" id="exp-shuffle">🔀 Shuffle</button>
+    </div>
+
+    <!-- Skeleton Loaders -->
+    <div class="exp-skel-grid" id="exp-skeletons">
+      <div class="exp-skel-item"><div class="skeleton" style="height:180px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:240px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:160px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:300px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:140px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:200px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:260px"></div></div>
+      <div class="exp-skel-item"><div class="skeleton" style="height:180px"></div></div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="exp-grid" id="exp-grid" style="display:none;"></div>
+
+    <!-- Empty State -->
+    <div class="exp-empty" id="exp-empty" style="display:none;">
+      <div class="exp-empty-icon">🔍</div>
+      <h3>No results found</h3>
+      <p style="margin-top:0.5rem;font-size:0.85rem;">Try a different category or search term</p>
+    </div>
+
+    <!-- Load More -->
+    <div class="exp-load-more" id="exp-load-more" style="display:none;">
+      <button id="exp-load-btn">Load More Content</button>
+    </div>
+
+  </div>
+
+  <!-- Detail Lightbox -->
+  <div id="exp-lightbox">
+    <div class="exp-lb-inner">
+      <button class="exp-lb-close" id="exp-lb-close">&times;</button>
+      <div id="exp-lb-content"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/js/explore-data.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const valid = await auth.validateAndRequireAuth();
+    if (!valid) return;
+    PrivacyManager.init();
+
+    const data   = window.ExploreData;
+    const grid   = document.getElementById('exp-grid');
+    const skels  = document.getElementById('exp-skeletons');
+    const empty  = document.getElementById('exp-empty');
+    const lmWrap = document.getElementById('exp-load-more');
+    const lmBtn  = document.getElementById('exp-load-btn');
+    const catRow = document.getElementById('exp-cats');
+    const search = document.getElementById('exp-search');
+    const title  = document.getElementById('exp-title');
+
+    let activeCat = 'all';
+    let offset    = 0;
+    const PAGE    = 48;
+    const MORE    = 24;
+
+    /* ── Build category pills ──────────────────────────── */
+    data.CATEGORIES.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'exp-cat-pill' + (cat.id === 'all' ? ' active' : '');
+      btn.dataset.cat = cat.id;
+      btn.textContent = cat.label;
+      btn.addEventListener('click', () => setCategory(cat.id));
+      catRow.appendChild(btn);
+    });
+
+    /* ── Set active category ───────────────────────────── */
+    const setCategory = (catId) => {
+      activeCat = catId;
+      offset    = 0;
+      document.querySelectorAll('.exp-cat-pill').forEach(b => b.classList.toggle('active', b.dataset.cat === catId));
+      const cat = data.CATEGORIES.find(c => c.id === catId);
+      const lbl = cat ? cat.label : '✨ For You';
+      const parts = lbl.split(' ');
+      title.innerHTML = `${parts[0]} ${parts.slice(1, -1).join(' ')} <span>${parts[parts.length - 1]}</span>`;
+      renderCat();
+    };
+
+    /* ── Render category grid ──────────────────────────── */
+    const renderCat = () => {
+      grid.style.display = 'none';
+      empty.style.display = 'none';
+      lmWrap.style.display = 'none';
+      skels.style.display = '';
+
+      setTimeout(() => {
+        const cards = data.getCards(activeCat, PAGE);
+        offset = PAGE;
+        skels.style.display = 'none';
+
+        if (!cards.length) { empty.style.display = 'block'; return; }
+
+        grid.innerHTML = '';
+        cards.forEach(c => grid.appendChild(makeCard(c)));
+        grid.style.display = '';
+        lmWrap.style.display = 'flex';
+        lmBtn.textContent = 'Load More Content';
+        lmBtn.disabled = false;
+      }, 280);
+    };
+
+    /* ── Load More ─────────────────────────────────────── */
+    lmBtn.addEventListener('click', () => {
+      const more = data.getMoreCards(activeCat, offset, MORE);
+      if (!more.length) { lmBtn.textContent = 'All caught up 🎉'; lmBtn.disabled = true; return; }
+      more.forEach(c => grid.appendChild(makeCard(c)));
+      offset += more.length;
+    });
+
+    /* ── Shuffle ───────────────────────────────────────── */
+    document.getElementById('exp-shuffle').addEventListener('click', renderCat);
+
+    /* ── Search ────────────────────────────────────────── */
+    let sDebounce;
+    search.addEventListener('input', () => {
+      clearTimeout(sDebounce);
+      const q = search.value.trim();
+      if (!q || q.length < 2) {
+        if (!grid.style.display || grid.style.display === 'none') renderCat();
+        document.getElementById('exp-title-row').style.display = '';
+        return;
+      }
+      sDebounce = setTimeout(() => {
+        const results = data.search(q);
+        if (!results) return;
+
+        const allCards = results.cards || [];
+        document.getElementById('exp-title-row').style.display = 'none';
+        skels.style.display = 'none';
+        empty.style.display = 'none';
+        lmWrap.style.display = 'none';
+
+        if (!allCards.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--text-muted);">
+            <div style="font-size:2.5rem;margin-bottom:1rem;">🔍</div>
+            <h3 style="color:var(--text-primary);">No results for "${q}"</h3>
+            <p style="font-size:0.85rem;margin-top:0.5rem;">Try a broader search term</p>
+          </div>`;
+          grid.style.display = '';
+          return;
+        }
+
+        grid.innerHTML = '';
+        allCards.slice(0, 40).forEach(c => grid.appendChild(makeCard(c)));
+
+        // Also search real users from backend
+        api.get(`/users/search/all?q=${encodeURIComponent(q)}`).then(res => {
+          const { users = [] } = res.data || {};
+          if (users.length > 0) {
+            const userSec = document.createElement('div');
+            userSec.style.cssText = 'column-span:all;margin-bottom:1rem;';
+            userSec.innerHTML = `<div style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.75rem;">👥 People matching "${q}"</div>`;
+            const userRow = document.createElement('div');
+            userRow.style.cssText = 'display:flex;gap:0.75rem;flex-wrap:wrap;';
+            users.slice(0, 6).forEach(u => {
+              const chip = document.createElement('a');
+              chip.href = `/profile/${u.username}`;
+              chip.style.cssText = 'display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);border:1px solid var(--border-color);border-radius:9999px;padding:0.4rem 0.85rem 0.4rem 0.5rem;text-decoration:none;';
+              chip.innerHTML = `<img src="${u.profilePicture||'/uploads/default-avatar.png'}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;">
+                <span style="font-size:0.8rem;font-weight:600;color:var(--text-primary);">${u.fullName}</span>
+                <span style="font-size:0.74rem;color:var(--text-muted);">@${u.username}</span>`;
+              userRow.appendChild(chip);
+            });
+            userSec.appendChild(userRow);
+            grid.prepend(userSec);
+          }
+        }).catch(() => {});
+
+        grid.style.display = '';
+      }, 280);
+    });
+
+    /* ── Card Maker ────────────────────────────────────── */
+    const makeCard = (card) => {
+      const el = document.createElement('div');
+      el.className = 'exp-card';
+      switch (card.kind) {
+        case 'image':    buildImgCard(el, card.data);    break;
+        case 'code':     buildCodeCard(el, card.data);   break;
+        case 'quiz':     buildQuizCard(el, card.data);   break;
+        case 'tip':      buildTipCard(el, card.data);    break;
+        case 'gradient': buildGradCard(el, card.data);   break;
+        case 'project':  buildProjCard(el, card.data);   break;
+        case 'reel':     buildReelCard(el, card.data);   break;
+        default: break;
+      }
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.exp-quiz-opt') || e.target.closest('a')) return;
+        openLightbox(card);
+      });
+      return el;
+    };
+
+    const buildImgCard = (el, d) => {
+      const typeLabels = { photo: '📸 PHOTO', post: '📝 POST', travel: '✈️ TRAVEL', nature: '🌿 NATURE' };
+      const label = typeLabels[d.type] || '📸 PHOTO';
+      const creatorName = d.user || d.username || 'creator';
+      el.innerHTML = `
+        <img src="${d.src}" alt="Explore" class="exp-img" loading="lazy" style="max-height:${100+Math.random()*180|0}px;">
+        <div class="exp-badge">${label}</div>
+        <div class="exp-img-overlay" style="display:flex; flex-direction:column; justify-content:space-between; align-items:stretch;">
+          <div style="display:flex; align-items:center; width:100%; margin-bottom:auto;">
+            <a href="/profile/${creatorName}" class="exp-card-user-link" style="font-size:0.75rem; font-weight:700; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.8); background:rgba(0,0,0,0.4); padding:2px 8px; border-radius:12px; text-decoration:none; z-index:10;">@${creatorName}</a>
+          </div>
+          <div class="exp-img-stats" style="display:flex; gap:0.75rem; margin-top:auto; font-size:0.78rem; font-weight:700; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.8);">
+            <span>❤️ ${data.fmtNum(d.likes)}</span>
+            <span>💬 ${data.fmtNum(d.comments)}</span>
+          </div>
+        </div>
+      `;
+    };
+
+    const buildCodeCard = (el, d) => {
+      el.className += ' exp-code-card';
+      const colors = { JavaScript:'#f7df1e', Python:'#3776ab', Go:'#00add8', Rust:'#de4f2c', TypeScript:'#3178c6', SQL:'#336791', Java:'#e76f00', 'C++':'#00599c' };
+      const col = colors[d.lang] || '#6366f1';
+      el.innerHTML = `
+        <div class="exp-code-head">
+          <div class="exp-code-dots"><span></span><span></span><span></span></div>
+          <span class="lang">${d.lang}</span>
+        </div>
+        <div class="exp-code-body"><pre>${d.code}</pre></div>
+        <div class="exp-code-foot">
+          <span style="font-size:0.75rem;color:var(--text-secondary);">${d.title}</span>
+          <span style="font-size:0.68rem;background:rgba(0,0,0,0.3);color:${col};padding:0.12rem 0.45rem;border-radius:5px;font-weight:700;">${d.lang}</span>
+        </div>
+        <div class="exp-badge code">CODE</div>
+      `;
+    };
+
+    const buildQuizCard = (el, d) => {
+      el.className += ' exp-quiz-card';
+      const keys = ['A','B','C','D'];
+      const optsHtml = (d.options||[]).map((opt, i) =>
+        `<button class="exp-quiz-opt" data-idx="${i}">
+          <span class="exp-quiz-opt-key">${keys[i]||i}</span>
+          <span>${opt}</span>
+        </button>`
+      ).join('');
+      el.innerHTML = `
+        <div class="exp-badge quiz">${d.typeLabel||'MCQ'}</div>
+        <div class="exp-quiz-q">${d.question}</div>
+        <div class="exp-quiz-opts">${optsHtml}</div>
+      `;
+      el.querySelectorAll('.exp-quiz-opt').forEach((btn, i) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el.querySelectorAll('.exp-quiz-opt').forEach(b => b.classList.remove('correct','wrong'));
+          if (i === d.answer) {
+            btn.classList.add('correct');
+          } else {
+            btn.classList.add('wrong');
+            el.querySelectorAll('.exp-quiz-opt')[d.answer]?.classList.add('correct');
+          }
+        });
+      });
+    };
+
+    const buildTipCard = (el, d) => {
+      el.className += ' exp-tip-card';
+      const bgs = ['rgba(99,102,241,0.1)','rgba(16,185,129,0.08)','rgba(244,63,94,0.08)','rgba(251,191,36,0.08)','rgba(139,92,246,0.08)','rgba(6,182,212,0.08)'];
+      el.style.background = bgs[Math.floor(Math.random()*bgs.length)];
+      el.innerHTML = `
+        <div class="exp-badge tip">TIP</div>
+        <div class="exp-tip-emoji">${d.emoji}</div>
+        <div class="exp-tip-title">${d.title}</div>
+        <div class="exp-tip-body">${d.body}</div>
+      `;
+    };
+
+    const buildGradCard = (el, d) => {
+      el.className += ' exp-grad-card';
+      el.innerHTML = `
+        <div class="exp-grad-bg" style="background:${d.grad};"></div>
+        <div class="exp-grad-content">
+          <span class="exp-grad-emoji">${d.emoji}</span>
+          <div class="exp-grad-title">${d.title}</div>
+          <div class="exp-grad-sub">${d.sub}</div>
+          <div class="exp-grad-tags">${(d.tags||[]).map(t=>`<span class="exp-grad-tag">#${t}</span>`).join('')}</div>
+        </div>
+      `;
+    };
+
+    const buildProjCard = (el, d) => {
+      el.className += ' exp-tip-card';
+      el.style.background = 'rgba(139,92,246,0.08)';
+      el.innerHTML = `
+        <div class="exp-badge proj">PROJECT</div>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+          <div style="font-size:1.4rem;width:36px;height:36px;background:${d.iconBg||'#6366f1'};border-radius:8px;display:flex;align-items:center;justify-content:center;">${d.icon}</div>
+          <div>
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text-primary);">${d.name}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">by @${d.by}</div>
+          </div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0.6rem;">${d.desc}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.3rem;">
+          ${(d.tech||[]).map(t=>`<span style="font-size:0.68rem;background:rgba(99,102,241,0.15);color:#a5b4fc;padding:0.15rem 0.5rem;border-radius:5px;font-weight:600;">${t}</span>`).join('')}
+        </div>
+        <div style="display:flex;gap:1rem;margin-top:0.6rem;font-size:0.75rem;color:var(--text-muted);">
+          <span>⭐ ${d.stars}</span><span>🍴 ${d.forks}</span>
+        </div>
+      `;
+    };
+
+    const buildReelCard = (el, d) => {
+      el.className += ' exp-reel-card';
+      el.innerHTML = `
+        <img src="${d.thumb}" alt="Reel" class="exp-reel-thumb" loading="lazy">
+        <div class="exp-reel-overlay" style="display:flex; flex-direction:column; justify-content:space-between; align-items:stretch;">
+          <div style="display:flex; align-items:center; width:100%; margin-bottom:auto;">
+            <a href="/profile/${d.user}" class="exp-card-user-link" style="font-size:0.75rem; font-weight:700; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.8); background:rgba(0,0,0,0.4); padding:2px 8px; border-radius:12px; text-decoration:none; z-index:10;">@${d.user}</a>
+          </div>
+          <div class="exp-reel-play" style="align-self:center; margin: auto 0;"><svg viewBox="0 0 24 24" style="width:18px; height:18px; fill:white; margin-left:3px;"><path d="M8 5v14l11-7z"/></svg></div>
+          <div style="margin-top:auto;">
+            <div class="exp-reel-user">@${d.user} · ${data.fmtNum(d.likes)} likes</div>
+            <div class="exp-reel-cap">${d.caption}</div>
+          </div>
+        </div>
+        <div class="exp-badge reel">▶ REEL</div>
+      `;
+    };
+
+    /* ── Lightbox View ──────────────────────────────────── */
+    const lightbox  = document.getElementById('exp-lightbox');
+    const lbContent = document.getElementById('exp-lb-content');
+
+    const openLightbox = (card) => {
+      const d = card.data;
+      let html = '';
+
+      if (card.kind === 'image') {
+        const creatorName = d.user || d.username || 'creator';
+        const creatorAvatar = d.avatar || '/uploads/default-avatar.png';
+        html = `
+          <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:0.75rem;">
+            <img src="${creatorAvatar}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem; color:var(--text-primary);">
+                <a href="/profile/${creatorName}" style="color:inherit; text-decoration:none;">@${creatorName}</a>
+              </div>
+            </div>
+            <button class="creator-follow-btn" data-username="${creatorName}" style="margin-left:auto; display:none;">Follow</button>
+          </div>
+          <img src="${d.src}" style="width:100%;border-radius:12px;margin-bottom:1rem;display:block;">
+          <div style="display:flex;gap:1.5rem;justify-content:center;font-size:0.95rem;font-weight:700;color:var(--text-primary);">
+            <span>❤️ ${data.fmtNum(d.likes)} Likes</span>
+            <span>💬 ${data.fmtNum(d.comments)} Comments</span>
+          </div>
+        `;
+      } else if (card.kind === 'code') {
+        html = `
+          <div style="margin-bottom:1rem;">
+            <span style="background:rgba(99,102,241,0.15);color:#a5b4fc;padding:0.2rem 0.6rem;border-radius:6px;font-size:0.75rem;font-weight:700;">${d.lang}</span>
+          </div>
+          <div style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:1rem;">${d.title}</div>
+          <div style="background:rgba(0,0,0,0.5);border-radius:10px;padding:1rem;overflow:auto;">
+            <pre style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;line-height:1.6;color:#a9b1d6;margin:0;white-space:pre-wrap;">${d.code}</pre>
+          </div>
+          <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+            <button id="copy-btn-lb" style="flex:1;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc;padding:0.5rem;border-radius:8px;cursor:pointer;font-weight:600;font-family:var(--font-family);">📋 Copy Code</button>
+          </div>
+        `;
+      } else if (card.kind === 'quiz') {
+        const keys = ['A','B','C','D'];
+        const opts = (d.options||[]).map((opt, i) =>
+          `<div style="padding:0.55rem 0.75rem;border-radius:8px;border:1px solid var(--border-color);font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.4rem;cursor:pointer;transition:all 0.18s;"
+                class="lb-quiz-opt" data-idx="${i}">
+            <strong>${keys[i]}.</strong> ${opt}
+          </div>`
+        ).join('');
+        html = `
+          <div style="font-size:0.72rem;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;display:inline-block;padding:0.18rem 0.6rem;border-radius:6px;margin-bottom:0.85rem;text-transform:uppercase;">${d.typeLabel||'MCQ'}</div>
+          <div style="font-size:1rem;font-weight:700;color:var(--text-primary);line-height:1.5;margin-bottom:1rem;">${d.question}</div>
+          <div id="lb-opts-container">${opts}</div>
+          <div id="lb-answer" style="display:none;margin-top:0.75rem;padding:0.75rem;background:rgba(16,185,129,0.1);border-radius:10px;border:1px solid rgba(16,185,129,0.3);">
+            <div style="font-size:0.75rem;font-weight:700;color:#34d399;margin-bottom:0.3rem;">✅ Correct Answer: ${keys[d.answer]||d.answer}</div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);">${d.explanation||''}</div>
+          </div>
+        `;
+      } else if (card.kind === 'tip') {
+        html = `
+          <div style="font-size:3rem;margin-bottom:1rem;">${d.emoji}</div>
+          <div style="font-size:1.1rem;font-weight:700;color:var(--text-primary);margin-bottom:0.75rem;">${d.title}</div>
+          <div style="font-size:0.88rem;color:var(--text-secondary);line-height:1.7;">${d.body}</div>
+        `;
+      } else if (card.kind === 'gradient') {
+        html = `
+          <div style="border-radius:14px;padding:2rem;text-align:center;background:${d.grad};margin-bottom:1.25rem;">
+            <div style="font-size:3rem;margin-bottom:0.75rem;">${d.emoji}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:#fff;margin-bottom:0.4rem;">${d.title}</div>
+            <div style="font-size:0.85rem;color:rgba(255,255,255,0.8);">${d.sub}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;">
+            ${(d.tags||[]).map(t=>`<span style="font-size:0.75rem;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);padding:0.2rem 0.65rem;border-radius:9999px;">#${t}</span>`).join('')}
+          </div>
+        `;
+      } else if (card.kind === 'project') {
+        html = `
+          <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+            <div style="font-size:1.8rem;width:48px;height:48px;background:${d.iconBg};border-radius:12px;display:flex;align-items:center;justify-content:center;">${d.icon}</div>
+            <div>
+              <div style="font-size:1.05rem;font-weight:700;color:var(--text-primary);">${d.name}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted);">by @${d.by}</div>
+            </div>
+          </div>
+          <div style="font-size:0.88rem;color:var(--text-secondary);line-height:1.65;margin-bottom:1rem;">${d.desc}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.75rem;">
+            ${(d.tech||[]).map(t=>`<span style="font-size:0.75rem;background:rgba(99,102,241,0.15);color:#a5b4fc;padding:0.2rem 0.65rem;border-radius:6px;font-weight:600;">${t}</span>`).join('')}
+          </div>
+          <div style="display:flex;gap:1.5rem;font-size:0.85rem;color:var(--text-muted);">
+            <span>⭐ ${d.stars} stars</span><span>🍴 ${d.forks} forks</span>
+          </div>
+        `;
+      } else if (card.kind === 'reel') {
+        const creatorName = d.user || d.username || 'creator';
+        const creatorAvatar = d.avatar || '/uploads/default-avatar.png';
+        html = `
+          <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:0.75rem;">
+            <img src="${creatorAvatar}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem; color:var(--text-primary);">
+                <a href="/profile/${creatorName}" style="color:inherit; text-decoration:none;">@${creatorName}</a>
+              </div>
+            </div>
+            <button class="creator-follow-btn" data-username="${creatorName}" style="margin-left:auto; display:none;">Follow</button>
+          </div>
+          <div style="border-radius:14px;overflow:hidden;margin-bottom:1rem;position:relative;background:#000;">
+            <img src="${d.thumb}" style="width:100%;display:block;max-height:280px;object-fit:cover;opacity:0.8;">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+              <a href="/reels" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.2);backdrop-filter:blur(8px);padding:0.6rem 1.2rem;border-radius:9999px;text-decoration:none;color:#fff;font-weight:700;font-size:0.88rem;">
+                ▶ Watch on Reels
+              </a>
+            </div>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.5rem;">${d.caption}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">🎵 ${d.music} · ❤️ ${data.fmtNum(d.likes)} likes</div>
+        `;
+      }
+
+      lbContent.innerHTML = html;
+
+      // Event listener bindings for inside dynamic lightbox content
+      if (card.kind === 'code') {
+        const copyBtn = document.getElementById('copy-btn-lb');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(d.code)
+              .then(() => toast.success('Code copied to clipboard!'))
+              .catch(() => toast.error('Failed to copy code'));
+          });
+        }
+      } else if (card.kind === 'quiz') {
+        const optElements = lbContent.querySelectorAll('.lb-quiz-opt');
+        optElements.forEach(optEl => {
+          optEl.addEventListener('click', function() {
+            optElements.forEach(el => {
+              el.style.background = '';
+              el.style.borderColor = 'var(--border-color)';
+              el.style.color = 'var(--text-secondary)';
+            });
+            const clickedIdx = parseInt(this.getAttribute('data-idx'));
+            if (clickedIdx === d.answer) {
+              this.style.background = 'rgba(16,185,129,0.2)';
+              this.style.borderColor = '#10b981';
+              this.style.color = '#34d399';
+            } else {
+              this.style.background = 'rgba(244,63,94,0.15)';
+              this.style.borderColor = '#f43f5e';
+              this.style.color = '#fb7185';
+              const correctEl = lbContent.querySelector(`.lb-quiz-opt[data-idx="${d.answer}"]`);
+              if (correctEl) {
+                correctEl.style.background = 'rgba(16,185,129,0.2)';
+                correctEl.style.borderColor = '#10b981';
+                correctEl.style.color = '#34d399';
+              }
+            }
+            document.getElementById('lb-answer').style.display = 'block';
+          });
+        });
+      }
+
+      // Check follow status if image or reel
+      if (card.kind === 'image' || card.kind === 'reel') {
+        const creatorName = d.user || d.username || 'creator';
+        api.get(`/users/profile/${creatorName}`).then(res => {
+          const userObj = res.data.user;
+          const isFollowing = res.data.isFollowing;
+          const followBtn = lbContent.querySelector('.creator-follow-btn');
+          if (followBtn) {
+            followBtn.setAttribute('data-id', userObj._id);
+            if (isFollowing) {
+              followBtn.textContent = 'Following';
+              followBtn.classList.add('following');
+            } else {
+              followBtn.textContent = 'Follow';
+              followBtn.classList.remove('following');
+            }
+            followBtn.style.display = 'block';
+          }
+        }).catch(err => {
+          console.error('Failed to load profile for follow check:', err);
+        });
+
+        // Add follow toggle behavior in lightbox
+        const followBtn = lbContent.querySelector('.creator-follow-btn');
+        if (followBtn) {
+          followBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const userId = followBtn.getAttribute('data-id');
+            const username = followBtn.getAttribute('data-username');
+            if (!userId) return;
+
+            followBtn.disabled = true;
+            const isFollowing = followBtn.classList.contains('following');
+            try {
+              if (isFollowing) {
+                await api.delete(`/users/${userId}/unfollow`);
+                followBtn.textContent = 'Follow';
+                followBtn.classList.remove('following');
+                toast.success(`Unfollowed @${username}`);
+              } else {
+                await api.post(`/users/${userId}/follow`);
+                followBtn.textContent = 'Following';
+                followBtn.classList.add('following');
+                toast.success(`Following @${username}`);
+              }
+            } catch (err) {
+              toast.error(err.message || 'Follow operation failed');
+            } finally {
+              followBtn.disabled = false;
+            }
+          });
+        }
+      }
+
+      lightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    };
+
+    const closeLightbox = () => {
+      lightbox.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    document.getElementById('exp-lb-close').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+    /* ── Init ──────────────────────────────────────────── */
+    renderCat();
+
+    // Merge real posts quietly
+    api.get('/posts/feed').then(res => {
+      (res.data || []).filter(p => p.image).slice(0, 8).forEach(post => {
+        const el = document.createElement('div');
+        el.className = 'exp-card';
+        buildImgCard(el, { src: post.image, likes: post.likesCount||0, comments: post.commentsCount||0, type:'post' });
+        el.addEventListener('click', () => window.location.href = '/feed');
+        if (grid.style.display !== 'none') grid.prepend(el);
+      });
+    }).catch(() => {});
+  });
+  </script>
+</body>
+</html>

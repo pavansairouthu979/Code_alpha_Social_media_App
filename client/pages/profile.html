@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width: var(--max-width-content); margin: 0 auto;">
+      
+      <div>
+        <!-- Profile Header Details Card -->
+        <div class="card profile-card animate-fade-in" id="profile-details-card">
+          <!-- Skeleton Header Loading -->
+          <div class="profile-info-grid">
+            <div class="skeleton skeleton-avatar" style="width: 110px; height: 110px;"></div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:0.75rem;">
+              <div class="skeleton" style="height: 24px; width: 40%;"></div>
+              <div class="skeleton" style="height: 14px; width: 25%;"></div>
+              <div class="skeleton" style="height: 14px; width: 80%; margin-top: 1rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Posts List Container -->
+        <div style="margin-top:2.5rem; margin-bottom:1.5rem;">
+          <h3 style="font-size:1.25rem;">Posts</h3>
+        </div>
+
+        <div id="profile-posts-list">
+          <!-- Skeleton Loading Posts -->
+          <div class="card" style="padding:1.5rem; margin-bottom:1.5rem;">
+            <div class="skeleton" style="height: 15px; width: 90%; margin-bottom: 0.5rem;"></div>
+            <div class="skeleton" style="height: 15px; width: 70%;"></div>
+          </div>
+        </div>
+
+        <!-- Empty posts state -->
+        <div id="profile-posts-empty" class="card empty-state" style="display: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <h3>No posts shared yet</h3>
+          <p>Posts from this user will show up here once they share some updates.</p>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="/components/post-card.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard route
+      if (!auth.requireAuth()) return;
+
+      PrivacyManager.init();
+
+      // Extract username from window location path /profile/:username
+      const username = window.location.pathname.split('/').pop();
+      if (!username) {
+        window.location.href = '/404';
+        return;
+      }
+
+      const profileCard = document.getElementById('profile-details-card');
+      const postsList = document.getElementById('profile-posts-list');
+      const emptyPosts = document.getElementById('profile-posts-empty');
+      const currentUser = auth.getCurrentUser();
+
+      let activeTab = 'posts';
+      let cachedPosts = [];
+      let cachedReels = [];
+      let cachedSaved = [];
+      let profileUserObj = null;
+
+      // Render tab list helper
+      const renderTabContent = (items, type) => {
+        postsList.innerHTML = '';
+        if (items.length === 0) {
+          emptyPosts.style.display = 'flex';
+          emptyPosts.querySelector('h3').textContent = type === 'posts' 
+            ? 'No posts shared yet' 
+            : type === 'reels' 
+            ? 'No reels created yet' 
+            : 'No saved posts';
+          emptyPosts.querySelector('p').textContent = type === 'posts' 
+            ? 'Posts from this user will show up here once they share some updates.' 
+            : type === 'reels' 
+            ? 'Vertical short reels from this user will show up here.' 
+            : 'Posts you save will appear here.';
+          return;
+        }
+
+        emptyPosts.style.display = 'none';
+
+        if (type === 'reels') {
+          // Render simplified reels grid
+          const grid = document.createElement('div');
+          grid.style = 'display:grid; grid-template-columns: repeat(3, 1fr); gap:0.5rem;';
+          items.forEach(r => {
+            const block = document.createElement('div');
+            block.style = 'position:relative; padding-bottom:130%; height:0; overflow:hidden; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:#000; cursor:pointer;';
+            block.innerHTML = `
+              ${r.videoUrl
+                ? `<video src="${r.videoUrl}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;" muted playsinline loading="lazy"></video>`
+                : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#1a1a2e,#302b63);display:flex;align-items:center;justify-content:center;font-size:2rem;">🎬</div>`
+              }
+              <div style="position:absolute; bottom:8px; left:8px; z-index:10; font-size:0.75rem; font-weight:700; color:white; display:flex; align-items:center; gap:3px; text-shadow:0 1px 3px rgba(0,0,0,0.8);">
+                🎬 ${r.likesCount || 0}
+              </div>
+            `;
+            block.addEventListener('click', () => {
+              window.location.href = '/reels';
+            });
+            grid.appendChild(block);
+          });
+          postsList.appendChild(grid);
+        } else {
+          // Render normal post cards
+          items.forEach(post => {
+            const postWithAuthorObj = {
+              ...post,
+              author: {
+                _id: profileUserObj._id,
+                username: profileUserObj.username,
+                fullName: profileUserObj.fullName,
+                profilePicture: profileUserObj.profilePicture
+              }
+            };
+            const card = PostCard.create(postWithAuthorObj, () => {
+              loadProfile();
+            });
+            postsList.appendChild(card);
+          });
+        }
+      };
+
+      const loadTab = async (tabName) => {
+        activeTab = tabName;
+        document.querySelectorAll('.profile-tab-btn').forEach(btn => {
+          const name = btn.getAttribute('data-tab');
+          if (name === tabName) {
+            btn.classList.add('active');
+            btn.style.color = 'var(--primary-color)';
+            btn.style.fontWeight = '600';
+          } else {
+            btn.classList.remove('active');
+            btn.style.color = 'var(--text-muted)';
+            btn.style.fontWeight = '500';
+          }
+        });
+
+        if (tabName === 'posts') {
+          renderTabContent(cachedPosts, 'posts');
+        } else if (tabName === 'reels') {
+          if (cachedReels.length === 0) {
+            try {
+              const res = await api.get('/reels');
+              // Use string comparison to avoid ObjectId vs string mismatch
+              cachedReels = res.data.filter(r => r.author._id.toString() === profileUserObj._id.toString());
+            } catch (err) {
+              console.error('Failed to load reels:', err);
+            }
+          }
+          renderTabContent(cachedReels, 'reels');
+        } else if (tabName === 'saved') {
+          if (cachedSaved.length === 0) {
+            try {
+              const res = await api.get('/posts/feed');
+              cachedSaved = res.data.filter(p => localStorage.getItem(`saved_post_${p._id}`) === 'true');
+            } catch (err) {
+              console.error(err);
+            }
+          }
+          renderTabContent(cachedSaved, 'saved');
+        }
+      };
+
+      const loadProfile = async () => {
+        try {
+          const res = await api.get(`/users/profile/${username}`);
+          const { user, posts, isFollowing } = res.data;
+          profileUserObj = user;
+          cachedPosts = posts;
+
+          const isSelf = currentUser && currentUser.username === user.username;
+          
+          let actionBtnHtml = '';
+          if (isSelf) {
+            actionBtnHtml = `<a href="/edit-profile" class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.8rem;">Edit Profile</a>`;
+          } else {
+            const followBtn = isFollowing 
+              ? `<button id="follow-toggle-btn" class="btn btn-outline" data-following="true" data-id="${user._id}" style="padding:0.4rem 0.8rem; font-size:0.8rem;">Following</button>` 
+              : `<button id="follow-toggle-btn" class="btn btn-primary" data-following="false" data-id="${user._id}" style="padding:0.4rem 0.8rem; font-size:0.8rem;">Follow</button>`;
+            const msgBtn = `<a href="/messages/${user.username}" class="btn btn-secondary" style="display:flex;align-items:center;gap:0.4rem; padding:0.4rem 0.8rem; font-size:0.8rem;"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:14px;height:14px;"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>Message</a>`;
+            actionBtnHtml = followBtn + msgBtn;
+          }
+
+          const joinDate = new Date(user.createdAt);
+          const formattedJoin = joinDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+          // Render details card including Cover image header
+          profileCard.style.padding = '0';
+          profileCard.style.overflow = 'hidden';
+          profileCard.innerHTML = `
+            <div class="profile-cover-wrapper" style="height:150px; background:${user.coverImage.startsWith('linear') ? user.coverImage : `url(${user.coverImage})`}; background-size:cover; background-position:center;"></div>
+            <div style="padding:1.5rem; padding-top:0;">
+              <div class="profile-info-grid" style="margin-top:-38px;">
+                <img src="${user.profilePicture || '/uploads/default-avatar.png'}" alt="${user.username}" class="avatar avatar-xl" style="border:4px solid var(--bg-main); background:var(--bg-main); width:90px; height:90px;">
+                <div class="profile-details" style="flex:1;">
+                  <div class="profile-name-row" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <h2 class="profile-fullname" style="font-size:1.35rem; font-weight:700;">${user.fullName}</h2>
+                      <span class="profile-username-tag" style="font-size:0.8rem;">@${user.username}</span>
+                    </div>
+                    <div style="display:flex; gap:0.5rem;" class="profile-action-wrapper">
+                      ${actionBtnHtml}
+                    </div>
+                  </div>
+                  
+                  <div class="profile-stats" style="margin:1rem 0;">
+                    <div class="stat-item">
+                      <span class="stat-val">${user.totalPosts || posts.length}</span>
+                      <span class="stat-label">Posts</span>
+                    </div>
+                    <div class="stat-item" id="open-followers-btn" style="cursor:pointer;" title="View followers">
+                      <span class="stat-val" id="profile-followers-count">${user.followersCount}</span>
+                      <span class="stat-label" style="text-decoration:underline dotted;">Followers</span>
+                    </div>
+                    <div class="stat-item" id="open-following-btn" style="cursor:pointer;" title="View following">
+                      <span class="stat-val" id="profile-following-count">${user.followingCount}</span>
+                      <span class="stat-label" style="text-decoration:underline dotted;">Following</span>
+                    </div>
+                  </div>
+                  
+                  <p class="profile-bio" style="font-size:0.9rem; line-height:1.5;">${user.bio || 'No bio shared yet.'}</p>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.75rem; display:flex; align-items:center; gap:0.25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 14px; height: 14px;"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z" /></svg>
+                    Joined ${formattedJoin}
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Tab Navigation -->
+              <div class="profile-tabs-nav" style="display:flex; justify-content:center; gap:2rem; border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color); margin-top:1.5rem; padding:0.5rem 0;">
+                <button class="profile-tab-btn ${activeTab === 'posts' ? 'active' : ''}" data-tab="posts" style="background:none; border:none; color:${activeTab === 'posts' ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight:${activeTab === 'posts' ? '600' : '500'}; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem; outline:none;">
+                  📝 Posts
+                </button>
+                <button class="profile-tab-btn ${activeTab === 'reels' ? 'active' : ''}" data-tab="reels" style="background:none; border:none; color:${activeTab === 'reels' ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight:${activeTab === 'reels' ? '600' : '500'}; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem; outline:none;">
+                  🎬 Reels
+                </button>
+                ${isSelf ? `
+                  <button class="profile-tab-btn ${activeTab === 'saved' ? 'active' : ''}" data-tab="saved" style="background:none; border:none; color:${activeTab === 'saved' ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight:${activeTab === 'saved' ? '600' : '500'}; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem; outline:none;">
+                    🔖 Saved
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+
+          // Bind follow button
+          if (!isSelf) {
+            const followBtn = document.getElementById('follow-toggle-btn');
+            followBtn.addEventListener('click', async () => {
+              const followingState = followBtn.getAttribute('data-following') === 'true';
+              const targetId = followBtn.getAttribute('data-id');
+              const followersSpan = document.getElementById('profile-followers-count');
+              let followersVal = parseInt(followersSpan.textContent);
+              followBtn.disabled = true;
+
+              try {
+                if (followingState) {
+                  await api.delete(`/users/${targetId}/unfollow`);
+                  followBtn.setAttribute('data-following', 'false');
+                  followBtn.className = 'btn btn-primary';
+                  followBtn.textContent = 'Follow';
+                  followersSpan.textContent = Math.max(0, followersVal - 1);
+                  toast.success(`Unfollowed @${user.username}`);
+                } else {
+                  await api.post(`/users/${targetId}/follow`);
+                  followBtn.setAttribute('data-following', 'true');
+                  followBtn.className = 'btn btn-outline';
+                  followBtn.textContent = 'Following';
+                  followersSpan.textContent = followersVal + 1;
+                  toast.success(`Following @${user.username}`);
+                }
+              } catch (err) {
+                toast.error(err.message || 'Action failed');
+              } finally {
+                followBtn.disabled = false;
+              }
+            });
+          }
+
+          // Bind Profile tab clicks
+          profileCard.querySelectorAll('.profile-tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              const tab = e.target.closest('.profile-tab-btn').getAttribute('data-tab');
+              loadTab(tab);
+            });
+          });
+
+          // Render active tab content
+          loadTab(activeTab);
+
+        } catch (err) {
+          toast.error(err.message || 'Failed to load profile');
+          profileCard.innerHTML = `<div style="text-align:center; padding:2rem;"><h3>User Profile Not Found</h3></div>`;
+        }
+      };
+
+
+      // Load Profile Data
+      loadProfile();
+
+      // ── Followers / Following Modal Logic ────────────────────
+      const followModal     = document.getElementById('follow-modal');
+      const followModalTitle= document.getElementById('follow-modal-title');
+      const followModalList = document.getElementById('follow-modal-list');
+      const closeModalBtn   = document.getElementById('close-follow-modal');
+
+      const openFollowModal = async (type) => {
+        followModalTitle.textContent = type === 'followers' ? 'Followers' : 'Following';
+        followModalList.innerHTML = '<div style="padding:1.5rem; text-align:center; color:var(--text-muted);">Loading…</div>';
+        followModal.style.display = 'flex';
+
+        try {
+          const res = await api.get(`/users/${username}/${type}`);
+          const users = res.data;
+
+          if (users.length === 0) {
+            followModalList.innerHTML = `<div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.875rem;">No ${type} yet.</div>`;
+            return;
+          }
+
+          followModalList.innerHTML = users.map(u => `
+            <a href="/profile/${u.username}" style="display:flex; align-items:center; gap:0.875rem; padding:0.75rem 1.5rem; text-decoration:none; color:inherit; transition:background 0.15s;" onmouseover="this.style.background='var(--primary-light)'" onmouseout="this.style.background=''">
+              <img src="${u.profilePicture || '/uploads/default-avatar.png'}" alt="${u.username}" class="avatar avatar-md">
+              <div>
+                <div style="font-weight:600; font-size:0.9rem;">${u.fullName}</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">@${u.username}</div>
+              </div>
+            </a>
+          `).join('');
+        } catch (err) {
+          followModalList.innerHTML = `<div style="padding:1.5rem; text-align:center; color:var(--danger-color);">Failed to load ${type}.</div>`;
+        }
+      };
+
+      // Close modal
+      closeModalBtn.addEventListener('click', () => {
+        followModal.style.display = 'none';
+      });
+      followModal.addEventListener('click', (e) => {
+        if (e.target === followModal) followModal.style.display = 'none';
+      });
+
+      // Bind stat clicks (delegated since profileCard is re-rendered)
+      profileCard.addEventListener('click', (e) => {
+        const followersBtn = e.target.closest('#open-followers-btn');
+        const followingBtn = e.target.closest('#open-following-btn');
+        if (followersBtn) openFollowModal('followers');
+        if (followingBtn) openFollowModal('following');
+      });
+    });
+  </script>
+
+  <!-- Followers / Following Modal -->
+  <div id="follow-modal" style="display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,0.45); align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card); border-radius:var(--radius-lg); width:min(420px,95vw); max-height:80vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:1.25rem 1.5rem; border-bottom:1px solid var(--border-color);">
+        <h3 id="follow-modal-title" style="margin:0; font-size:1rem;">Followers</h3>
+        <button id="close-follow-modal" style="background:none; border:none; cursor:pointer; color:var(--text-muted); padding:0.25rem;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:22px;height:22px;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="follow-modal-list" style="overflow-y:auto; padding:0.75rem 0; flex:1;"></div>
+    </div>
+  </div>
+
+</body>
+</html>

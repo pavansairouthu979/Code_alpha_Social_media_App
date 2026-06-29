@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - ConnectHub</title>
+  <meta name="description" content="Access your ConnectHub account to check your feed, posts, followers, and notifications.">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <!-- Form Section -->
+  <div class="auth-wrapper">
+    <div class="card auth-card animate-fade-in">
+      <div class="auth-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your ConnectHub account</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="emailOrUsername" class="form-label">Username or Email</label>
+          <input type="text" id="emailOrUsername" name="emailOrUsername" class="form-input" placeholder="e.g. username or user@email.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          <span id="btn-text">Sign In</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>New to ConnectHub? <a href="/register">Sign up here</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check auth redirect
+      if (auth.redirectIfAuthenticated()) return;
+
+      // Handle query param expiration message
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('expired') === 'true') {
+        toast.info('Your session has expired. Please sign in again.');
+      }
+
+      const form = document.getElementById('login-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const emailOrUsername = document.getElementById('emailOrUsername').value.trim();
+        const password = document.getElementById('password').value;
+
+        // Button Loading State
+        submitBtn.disabled = true;
+        btnText.textContent = 'Verifying...';
+
+        try {
+          const res = await api.post('/auth/login', { emailOrUsername, password });
+          
+          toast.success('Successfully logged in!');
+          
+          // Save credentials and redirect
+          auth.setUserSession(res.data.token, res.data);
+          
+          setTimeout(() => {
+            window.location.href = '/feed';
+          }, 800);
+        } catch (err) {
+          toast.error(err.message || 'Login failed');
+          submitBtn.disabled = false;
+          btnText.textContent = 'Sign In';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

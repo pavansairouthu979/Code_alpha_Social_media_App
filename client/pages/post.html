@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width: var(--max-width-content); margin: 0 auto;">
+      
+      <div>
+        <a href="/feed" class="btn btn-outline" style="margin-bottom: 1.5rem; padding: 0.5rem 1rem; font-size: 0.85rem;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 16px; height: 16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+          Back to Feed
+        </a>
+
+        <!-- Detailed Post Placeholder -->
+        <div id="post-detail-container">
+          <div class="card post-card" style="padding: 1.5rem;">
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+              <div class="skeleton skeleton-avatar" style="width: 44px; height: 44px;"></div>
+              <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem;">
+                <div class="skeleton" style="height: 14px; width: 35%;"></div>
+                <div class="skeleton" style="height: 10px; width: 20%;"></div>
+              </div>
+            </div>
+            <div class="skeleton" style="height: 14px; width: 90%; margin-bottom: 0.5rem;"></div>
+            <div class="skeleton" style="height: 14px; width: 65%;"></div>
+          </div>
+        </div>
+
+        <!-- Comments Section -->
+        <section class="comments-section card animate-fade-in">
+          <h3>Comments</h3>
+          
+          <!-- Add Comment Form -->
+          <form id="comment-form" class="comment-input-form" style="margin-top: 1.5rem;">
+            <img id="comment-user-avatar" src="/uploads/default-avatar.png" alt="Avatar" class="avatar avatar-md">
+            <div style="flex:1; display:flex; flex-direction:column; gap:0.75rem;">
+              <textarea id="comment-content" class="form-input comment-input" placeholder="Write a comment..." rows="2" required></textarea>
+              <button type="submit" id="comment-submit-btn" class="btn btn-primary" style="align-self: flex-end; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                <span>Comment</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Dynamic Comments List -->
+          <div id="comments-list">
+            <div class="skeleton" style="height: 40px; margin-bottom: 1rem;"></div>
+            <div class="skeleton" style="height: 40px; margin-bottom: 1rem;"></div>
+          </div>
+
+          <!-- Empty Comments State -->
+          <div id="comments-empty-state" class="empty-state" style="display: none; padding: 1.5rem 0;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:40px; height:40px;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+            </svg>
+            <p>No comments yet. Be the first to share your thoughts!</p>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="/components/post-card.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard route
+      if (!auth.requireAuth()) return;
+
+      PrivacyManager.init();
+
+      // Extract Post ID from path
+      const postId = window.location.pathname.split('/').pop();
+      if (!postId) {
+        window.location.href = '/404';
+        return;
+      }
+
+      const postContainer = document.getElementById('post-detail-container');
+      const commentsList = document.getElementById('comments-list');
+      const commentsEmpty = document.getElementById('comments-empty-state');
+      const commentForm = document.getElementById('comment-form');
+      const commentSubmitBtn = document.getElementById('comment-submit-btn');
+
+      // Set user avatar in comment form
+      const currentUser = auth.getCurrentUser();
+      if (currentUser) {
+        document.getElementById('comment-user-avatar').src = currentUser.profilePicture || '/uploads/default-avatar.png';
+      }
+
+      // Load Single Post
+      const loadPost = async () => {
+        try {
+          const res = await api.get(`/posts/${postId}`);
+          
+          postContainer.innerHTML = '';
+          const card = PostCard.create(res.data, () => {
+            // If the post is deleted, go back to feed
+            window.location.href = '/feed';
+          });
+          postContainer.appendChild(card);
+        } catch (err) {
+          toast.error('Failed to load post details: ' + err.message);
+          postContainer.innerHTML = `<div class="card" style="padding:2rem; text-align:center;"><h3>Post not found</h3><p>The post may have been deleted or is unavailable.</p></div>`;
+        }
+      };
+
+      // Create a comment list element
+      const createCommentElement = (comment) => {
+        const item = document.createElement('div');
+        item.className = 'comment-item';
+        item.id = `comment-${comment._id}`;
+
+        const isCommentAuthor = currentUser && comment.author._id === currentUser._id;
+        const deleteBtnHtml = isCommentAuthor 
+          ? `<button class="comment-delete-btn" data-id="${comment._id}" title="Delete comment">
+               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px; height:16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+             </button>`
+          : '';
+
+        item.innerHTML = `
+          <a href="/profile/${comment.author.username}">
+            <img src="${comment.author.profilePicture || '/uploads/default-avatar.png'}" alt="${comment.author.username}" class="avatar avatar-md">
+          </a>
+          <div class="comment-body-card">
+            <div class="comment-meta">
+              <div>
+                <a href="/profile/${comment.author.username}" class="commenter-name hover-link">${comment.author.fullName}</a>
+                <span style="font-size:0.75rem; color:var(--text-muted); margin-left:0.5rem;">@${comment.author.username}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span style="font-size:0.75rem; color:var(--text-muted);">${utils.formatDate(comment.createdAt)}</span>
+                ${deleteBtnHtml}
+              </div>
+            </div>
+            <div class="comment-content">${utils.escapeHtml(comment.content)}</div>
+          </div>
+        `;
+
+        // Bind delete comment listener
+        if (isCommentAuthor) {
+          const delBtn = item.querySelector('.comment-delete-btn');
+          delBtn.addEventListener('click', async () => {
+            if (confirm('Delete this comment?')) {
+              try {
+                await api.delete(`/comments/${comment._id}`);
+                toast.success('Comment deleted');
+                
+                // Visual slide out
+                item.style.transition = 'opacity 0.25s, transform 0.25s';
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                  item.remove();
+                  
+                  // Adjust UI comment counts
+                  decrementCommentCount();
+                  
+                  if (commentsList.children.length === 0) {
+                    commentsEmpty.style.display = 'block';
+                  }
+                }, 250);
+              } catch (err) {
+                toast.error(err.message || 'Failed to delete comment');
+              }
+            }
+          });
+        }
+
+        return item;
+      };
+
+      // Helper to adjust post comments counter in DOM
+      const incrementCommentCount = () => {
+        const countSpan = document.querySelector('.post-actions .comment-btn span');
+        if (countSpan) {
+          countSpan.textContent = parseInt(countSpan.textContent) + 1;
+        }
+      };
+      
+      const decrementCommentCount = () => {
+        const countSpan = document.querySelector('.post-actions .comment-btn span');
+        if (countSpan) {
+          countSpan.textContent = Math.max(0, parseInt(countSpan.textContent) - 1);
+        }
+      };
+
+      // Load Comments
+      const loadComments = async () => {
+        try {
+          const res = await api.get(`/comments/post/${postId}`);
+          const comments = res.data;
+
+          commentsList.innerHTML = '';
+
+          if (comments.length === 0) {
+            commentsEmpty.style.display = 'block';
+          } else {
+            commentsEmpty.style.display = 'none';
+            comments.forEach(comment => {
+              commentsList.appendChild(createCommentElement(comment));
+            });
+          }
+        } catch (err) {
+          toast.error('Failed to load comments: ' + err.message);
+          commentsList.innerHTML = `<p style="color:var(--text-muted); text-align:center;">Failed to load comments</p>`;
+        }
+      };
+
+      // Submit Comment Form
+      commentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const content = document.getElementById('comment-content').value.trim();
+        if (!content) return;
+
+        commentSubmitBtn.disabled = true;
+
+        try {
+          const res = await api.post(`/comments/post/${postId}`, { content });
+          
+          toast.success('Comment added');
+          document.getElementById('comment-content').value = '';
+          
+          // Append comment to list
+          commentsEmpty.style.display = 'none';
+          commentsList.appendChild(createCommentElement(res.data));
+          
+          // Increment comment counts
+          incrementCommentCount();
+        } catch (err) {
+          toast.error(err.message || 'Failed to post comment');
+        } finally {
+          commentSubmitBtn.disabled = false;
+        }
+      });
+
+      // Init
+      loadPost();
+      loadComments();
+    });
+  </script>
+</body>
+</html>

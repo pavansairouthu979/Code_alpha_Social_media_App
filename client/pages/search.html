@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Users - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width: var(--max-width-content); margin: 0 auto;">
+      
+      <div>
+        <h2 style="margin-bottom: 1.5rem;">Discover People</h2>
+
+        <!-- Search Input Bar -->
+        <div class="card search-input-wrapper animate-fade-in">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <form id="search-form">
+            <input type="text" id="search-input" class="form-input search-input" placeholder="Search by name or username..." required>
+          </form>
+        </div>
+
+        <!-- Search Results Card Container -->
+        <div class="card animate-fade-in" style="display: none;" id="results-card">
+          <div id="search-results-list"></div>
+        </div>
+
+        <!-- Skeletons Loader -->
+        <div id="search-skeletons" style="display: none;">
+          <div class="card" style="padding: 1.5rem; margin-bottom: 1rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <div class="skeleton skeleton-avatar" style="width: 44px; height: 44px;"></div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:0.5rem;">
+                <div class="skeleton" style="height:14px; width:40%;"></div>
+                <div class="skeleton" style="height:10px; width:20%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty Results state -->
+        <div id="search-empty-state" class="card empty-state" style="display: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+          <h3>No profiles match your search</h3>
+          <p>Try searching for a different username or full name. Ensure your spelling is correct.</p>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Validate token against server — handles stale tokens after DB re-seed
+      const valid = await auth.validateAndRequireAuth();
+      if (!valid) return;
+
+      PrivacyManager.init();
+
+      const searchForm = document.getElementById('search-form');
+      const searchInput = document.getElementById('search-input');
+      const resultsCard = document.getElementById('results-card');
+      const resultsList = document.getElementById('search-results-list');
+      const skeletons = document.getElementById('search-skeletons');
+      const emptyState = document.getElementById('search-empty-state');
+
+      // Row creation helpers
+      const createUserRow = (user) => {
+        const row = document.createElement('div');
+        row.className = 'user-row';
+        row.style = 'display:flex; justify-content:space-between; align-items:center; padding:0.75rem 0; border-bottom:1px solid var(--border-color);';
+
+        const followBtnHtml = user.isFollowing 
+          ? `<button class="btn btn-outline search-follow-btn" data-following="true" data-id="${user._id}" style="padding:0.35rem 0.75rem; font-size:0.75rem;">Following</button>` 
+          : `<button class="btn btn-primary search-follow-btn" data-following="false" data-id="${user._id}" style="padding:0.35rem 0.75rem; font-size:0.75rem;">Follow</button>`;
+
+        row.innerHTML = `
+          <div class="user-row-info" style="display:flex; align-items:center; gap:0.75rem;">
+            <a href="/profile/${user.username}">
+              <img src="${user.profilePicture || '/uploads/default-avatar.png'}" alt="${user.username}" class="avatar avatar-md">
+            </a>
+            <div style="display:flex; flex-direction:column;">
+              <a href="/profile/${user.username}" class="author-name hover-link" style="font-weight:600; font-size:0.9rem;">${user.fullName}</a>
+              <span style="font-size:0.75rem; color:var(--text-muted);">@${user.username}</span>
+            </div>
+          </div>
+          <div>
+            ${followBtnHtml}
+          </div>
+        `;
+
+        const followBtn = row.querySelector('.search-follow-btn');
+        followBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const isFollowing = followBtn.getAttribute('data-following') === 'true';
+          const targetId = followBtn.getAttribute('data-id');
+
+          followBtn.disabled = true;
+          try {
+            if (isFollowing) {
+              await api.delete(`/users/${targetId}/unfollow`);
+              followBtn.setAttribute('data-following', 'false');
+              followBtn.className = 'btn btn-primary search-follow-btn';
+              followBtn.textContent = 'Follow';
+              followBtn.style.padding = '0.35rem 0.75rem';
+              followBtn.style.fontSize = '0.75rem';
+              toast.success(`Unfollowed @${user.username}`);
+            } else {
+              await api.post(`/users/${targetId}/follow`);
+              followBtn.setAttribute('data-following', 'true');
+              followBtn.className = 'btn btn-outline search-follow-btn';
+              followBtn.textContent = 'Following';
+              followBtn.style.padding = '0.35rem 0.75rem';
+              followBtn.style.fontSize = '0.75rem';
+              toast.success(`Following @${user.username}`);
+            }
+          } catch (err) {
+            toast.error(err.message || 'Action failed');
+          } finally {
+            followBtn.disabled = false;
+          }
+        });
+
+        return row;
+      };
+
+      const createHashtagRow = (tag) => {
+        const item = document.createElement('div');
+        item.className = 'hashtag-row';
+        item.style = 'display:flex; align-items:center; gap:0.75rem; padding:0.75rem 0; border-bottom:1px solid var(--border-color); cursor:pointer; font-weight:600; color:var(--primary-color);';
+        item.innerHTML = `
+          <span style="font-size:1.1rem;">🏷️</span>
+          <span>${tag}</span>
+        `;
+        item.addEventListener('click', () => {
+          searchInput.value = tag;
+          performSearch(tag);
+        });
+        return item;
+      };
+
+      const createContentPreviewRow = (item, type) => {
+        const row = document.createElement('div');
+        row.className = 'content-preview-row';
+        row.style = 'display:flex; align-items:center; gap:0.75rem; padding:0.75rem 0; border-bottom:1px solid var(--border-color); cursor:pointer;';
+        
+        const previewText = type === 'post' ? item.content : item.caption;
+        const icon = type === 'post' ? '📝' : '🎬';
+        const link = type === 'post' ? `/posts/${item._id}` : `/reels`;
+
+        row.innerHTML = `
+          <span style="font-size:1.1rem;">${icon}</span>
+          <div style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+            <span style="font-weight:600; font-size:0.85rem; color:var(--text-primary);">@${item.author.username}</span>
+            <span style="font-size:0.8rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${utils.escapeHtml(previewText)}</span>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          window.location.href = link;
+        });
+        return row;
+      };
+
+      // Perform unified search
+      const performSearch = async (query) => {
+        if (!query) {
+          resultsCard.style.display = 'none';
+          emptyState.style.display = 'none';
+          return;
+        }
+
+        skeletons.style.display = 'block';
+        resultsCard.style.display = 'none';
+        emptyState.style.display = 'none';
+
+        try {
+          const res = await api.get(`/users/search/all?q=${encodeURIComponent(query)}`);
+          const { users = [], posts = [], reels = [], hashtags = [] } = (res.data || {});
+
+          skeletons.style.display = 'none';
+
+          const hasResults = users.length > 0 || posts.length > 0 || reels.length > 0 || hashtags.length > 0;
+
+          if (!hasResults) {
+            resultsCard.style.display = 'none';
+            emptyState.style.display = 'flex';
+            return;
+          }
+
+          emptyState.style.display = 'none';
+          resultsList.innerHTML = '';
+
+          // 1. Render Users
+          if (users.length > 0) {
+            const header = document.createElement('div');
+            header.innerHTML = `<h4 style="margin: 0.5rem 0; font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">People</h4>`;
+            resultsList.appendChild(header);
+            users.forEach(u => resultsList.appendChild(createUserRow(u)));
+          }
+
+          // 2. Render Hashtags
+          if (hashtags.length > 0) {
+            const header = document.createElement('div');
+            header.innerHTML = `<h4 style="margin: 1.25rem 0 0.5rem; font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Hashtags</h4>`;
+            resultsList.appendChild(header);
+            hashtags.forEach(tag => resultsList.appendChild(createHashtagRow(tag)));
+          }
+
+          // 3. Render Posts
+          if (posts.length > 0) {
+            const header = document.createElement('div');
+            header.innerHTML = `<h4 style="margin: 1.25rem 0 0.5rem; font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Posts</h4>`;
+            resultsList.appendChild(header);
+            posts.forEach(p => resultsList.appendChild(createContentPreviewRow(p, 'post')));
+          }
+
+          // 4. Render Reels
+          if (reels.length > 0) {
+            const header = document.createElement('div');
+            header.innerHTML = `<h4 style="margin: 1.25rem 0 0.5rem; font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Reels</h4>`;
+            resultsList.appendChild(header);
+            reels.forEach(r => resultsList.appendChild(createContentPreviewRow(r, 'reel')));
+          }
+
+          resultsCard.style.display = 'block';
+        } catch (err) {
+          toast.error(err.message || 'Search failed');
+          skeletons.style.display = 'none';
+        }
+      };
+
+      // Search submission
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        performSearch(searchInput.value.trim());
+      });
+
+      // Keystroke debounce instant search
+      let debounceTimer;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const query = searchInput.value.trim();
+        debounceTimer = setTimeout(() => {
+          performSearch(query);
+        }, 300); // 300ms debounce
+      });
+
+      // Quick check if URL contains query tag
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlQuery = urlParams.get('q');
+      if (urlQuery) {
+        searchInput.value = urlQuery;
+        performSearch(urlQuery);
+      }
+    });
+  </script>
+</body>
+</html>
+

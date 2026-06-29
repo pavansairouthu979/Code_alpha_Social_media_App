@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account - ConnectHub</title>
+  <meta name="description" content="Register for a ConnectHub account and start connecting.">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <!-- Form Section -->
+  <div class="auth-wrapper">
+    <div class="card auth-card animate-fade-in">
+      <div class="auth-header">
+        <h2>Join ConnectHub</h2>
+        <p>Create an account to start sharing and interacting</p>
+      </div>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label for="fullName" class="form-label">Full Name</label>
+          <input type="text" id="fullName" name="fullName" class="form-input" placeholder="e.g. John Doe" required>
+        </div>
+
+        <div class="form-group">
+          <label for="username" class="form-label">Username</label>
+          <input type="text" id="username" name="username" class="form-input" placeholder="e.g. johndoe" minlength="3" maxlength="20" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address</label>
+          <input type="email" id="email" name="email" class="form-input" placeholder="e.g. john@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" name="password" class="form-input" placeholder="Min. 6 characters" minlength="6" required>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          <span id="btn-text">Sign Up</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Already have an account? <a href="/login">Sign in here</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check auth redirect
+      if (auth.redirectIfAuthenticated()) return;
+
+      const form = document.getElementById('register-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fullName = document.getElementById('fullName').value.trim();
+        const username = document.getElementById('username').value.trim().toLowerCase();
+        const email = document.getElementById('email').value.trim().toLowerCase();
+        const password = document.getElementById('password').value;
+
+        // Validation checks
+        if (username.length < 3) {
+          toast.error('Username must be at least 3 characters');
+          return;
+        }
+        if (password.length < 6) {
+          toast.error('Password must be at least 6 characters');
+          return;
+        }
+
+        // Button Loading State
+        submitBtn.disabled = true;
+        btnText.textContent = 'Creating account...';
+
+        try {
+          const res = await api.post('/auth/register', {
+            fullName,
+            username,
+            email,
+            password
+          });
+          
+          toast.success('Registration successful! Welcome to ConnectHub.');
+          
+          // Save credentials and redirect
+          auth.setUserSession(res.data.token, res.data);
+          
+          setTimeout(() => {
+            window.location.href = '/feed';
+          }, 800);
+        } catch (err) {
+          toast.error(err.message || 'Registration failed');
+          submitBtn.disabled = false;
+          btnText.textContent = 'Sign Up';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

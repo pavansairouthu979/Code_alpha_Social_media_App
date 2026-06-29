@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Post - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <!-- Cropper.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+  <style>
+    .filter-preset-btn {
+      background: none;
+      border: 2px solid transparent;
+      padding: 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+    .filter-preset-btn.active {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+    .filter-preset-preview {
+      width: 50px;
+      height: 50px;
+      border-radius: 4px;
+      object-fit: cover;
+      background: #ccc;
+    }
+    .filter-preset-name {
+      font-size: 0.75rem;
+      color: var(--text-color);
+      font-weight: 500;
+    }
+    .editor-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1rem;
+    }
+    .editor-tab {
+      flex: 1;
+      padding: 0.75rem;
+      text-align: center;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .editor-tab.active {
+      border-bottom-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width: var(--max-width-content); margin: 0 auto;">
+      
+      <div>
+        <a href="/feed" class="btn btn-outline" style="margin-bottom: 1.5rem; padding: 0.5rem 1rem; font-size: 0.85rem;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 16px; height: 16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+          Back to Feed
+        </a>
+
+        <div class="card create-post-card animate-fade-in">
+          <h2 style="margin-bottom: 1.5rem;">Create a Post</h2>
+          
+          <form id="post-form">
+            <div class="form-group">
+              <label for="content" class="form-label">What's on your mind?</label>
+              <textarea id="content" name="content" class="form-input" placeholder="Share updates, stories, or questions..." required></textarea>
+            </div>
+
+            <!-- Media Preview Box -->
+            <div id="preview-container" class="image-preview-container" style="position:relative; margin-bottom:1.25rem; border-radius:var(--radius-md); overflow:hidden; display:none;">
+              <div id="media-preview-wrapper" style="width:100%; display:flex; justify-content:center; align-items:center; background:#f1f5f9; border-radius:var(--radius-md); padding:0; flex-direction:column; overflow:hidden;">
+                <!-- Image goes here -->
+              </div>
+              <button type="button" id="remove-preview-btn" class="remove-preview-btn" title="Remove media" style="position:absolute; top:10px; right:10px; z-index:10; background:rgba(0,0,0,0.5); color:white; border:none; border-radius:50%; padding:4px; cursor:pointer;">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+
+              <!-- Image Editing Controls -->
+              <div id="image-editor-controls" style="display:none; width:100%; padding: 1rem; background: #fff; border-top: 1px solid var(--border-color);">
+                <div class="editor-tabs">
+                  <button type="button" class="editor-tab active" id="tab-filters">Filters</button>
+                  <button type="button" class="editor-tab" id="tab-crop">Crop</button>
+                  <button type="button" class="editor-tab" id="tab-adjust">Adjust</button>
+                </div>
+
+                <!-- Filters Panel -->
+                <div id="panel-filters" style="display:flex; gap:1rem; overflow-x:auto; padding-bottom:0.5rem;">
+                  <button type="button" class="filter-preset-btn active" data-filter="none">
+                    <div class="filter-preset-preview" style="background:var(--border-color);"></div>
+                    <span class="filter-preset-name">Normal</span>
+                  </button>
+                  <button type="button" class="filter-preset-btn" data-filter="brightness(110%) contrast(110%) saturate(130%)">
+                    <div class="filter-preset-preview" style="filter: brightness(110%) contrast(110%) saturate(130%); background:var(--border-color);"></div>
+                    <span class="filter-preset-name">Clarendon</span>
+                  </button>
+                  <button type="button" class="filter-preset-btn" data-filter="brightness(120%) contrast(90%) saturate(85%) hue-rotate(20deg)">
+                    <div class="filter-preset-preview" style="filter: brightness(120%) contrast(90%) saturate(85%) hue-rotate(20deg); background:var(--border-color);"></div>
+                    <span class="filter-preset-name">Gingham</span>
+                  </button>
+                  <button type="button" class="filter-preset-btn" data-filter="grayscale(100%) contrast(120%)">
+                    <div class="filter-preset-preview" style="filter: grayscale(100%) contrast(120%); background:var(--border-color);"></div>
+                    <span class="filter-preset-name">Moon</span>
+                  </button>
+                  <button type="button" class="filter-preset-btn" data-filter="sepia(50%) contrast(110%) brightness(90%)">
+                    <div class="filter-preset-preview" style="filter: sepia(50%) contrast(110%) brightness(90%); background:var(--border-color);"></div>
+                    <span class="filter-preset-name">Reyes</span>
+                  </button>
+                </div>
+
+                <!-- Crop Panel -->
+                <div id="panel-crop" style="display:none; text-align:center;">
+                  <div style="display:flex; justify-content:center; gap:0.5rem; margin-bottom:1rem;">
+                    <button type="button" class="btn btn-outline crop-ratio-btn" data-ratio="NaN">Free</button>
+                    <button type="button" class="btn btn-outline crop-ratio-btn" data-ratio="1">1:1</button>
+                    <button type="button" class="btn btn-outline crop-ratio-btn" data-ratio="0.8">4:5</button>
+                    <button type="button" class="btn btn-outline crop-ratio-btn" data-ratio="1.77777777778">16:9</button>
+                  </div>
+                  <p style="font-size:0.8rem; color:var(--text-muted);">Drag to crop the image. It will be saved when you post.</p>
+                </div>
+
+                <!-- Adjust Panel -->
+                <div id="panel-adjust" style="display:none;">
+                  <div style="margin-bottom: 0.5rem;">
+                    <label for="brightness" style="font-size: 0.8rem; display: flex; justify-content: space-between;">Brightness <span id="brightness-val">100%</span></label>
+                    <input type="range" id="brightness" min="50" max="150" value="100" style="width: 100%;">
+                  </div>
+                  <div style="margin-bottom: 0.5rem;">
+                    <label for="contrast" style="font-size: 0.8rem; display: flex; justify-content: space-between;">Contrast <span id="contrast-val">100%</span></label>
+                    <input type="range" id="contrast" min="50" max="150" value="100" style="width: 100%;">
+                  </div>
+                  <div style="margin-bottom: 0.5rem;">
+                    <label for="saturation" style="font-size: 0.8rem; display: flex; justify-content: space-between;">Saturation <span id="saturation-val">100%</span></label>
+                    <input type="range" id="saturation" min="0" max="200" value="100" style="width: 100%;">
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Media File Input -->
+            <div class="form-group" style="margin-bottom: 2rem;">
+              <label class="form-label">Add Media (Image, Video, or Audio) - Optional</label>
+              <div class="upload-btn-wrapper">
+                <button type="button" class="btn btn-secondary">Select Media File</button>
+                <input type="file" id="image" name="image" accept="image/*,video/*,audio/*">
+              </div>
+              <span id="file-name" style="margin-left: 1rem; font-size: 0.85rem; color: var(--text-secondary);">No file chosen</span>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary" style="width: 100%;">
+              <span id="btn-text">Share Post</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!auth.requireAuth()) return;
+      PrivacyManager.init();
+
+      const fileInput = document.getElementById('image');
+      const fileNameSpan = document.getElementById('file-name');
+      const previewContainer = document.getElementById('preview-container');
+      const previewWrapper = document.getElementById('media-preview-wrapper');
+      const removePreviewBtn = document.getElementById('remove-preview-btn');
+      
+      const form = document.getElementById('post-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+
+      const imageEditorControls = document.getElementById('image-editor-controls');
+      const tabFilters = document.getElementById('tab-filters');
+      const tabCrop = document.getElementById('tab-crop');
+      const tabAdjust = document.getElementById('tab-adjust');
+      const panelFilters = document.getElementById('panel-filters');
+      const panelCrop = document.getElementById('panel-crop');
+      const panelAdjust = document.getElementById('panel-adjust');
+
+      const filterInputs = {
+        brightness: document.getElementById('brightness'),
+        contrast: document.getElementById('contrast'),
+        saturation: document.getElementById('saturation')
+      };
+      
+      let currentMediaType = null;
+      let originalImageElement = null;
+      let originalImageSrc = ''; // Keep track of the original uncropped image data URL
+      let cropper = null;
+      let currentFilter = 'none';
+
+      // Switch editor tabs
+      const switchTab = (activeTab, activePanel) => {
+        if (activeTab === tabCrop) {
+          // Entering Crop tab: Restore original image source to originalImageElement, then init Cropper
+          if (originalImageElement && originalImageSrc) {
+            originalImageElement.onload = null;
+            originalImageElement.src = originalImageSrc;
+            
+            const initCropper = () => {
+              if (cropper) {
+                cropper.destroy();
+              }
+              cropper = new Cropper(originalImageElement, {
+                viewMode: 1,
+                dragMode: 'move',
+                autoCropArea: 1,
+                restore: false,
+                guides: true,
+                center: true,
+                highlight: false,
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                toggleDragModeOnDblclick: false,
+              });
+
+              // Apply active filters to cropper canvas container
+              applyCurrentFiltersToPreview();
+            };
+
+            if (originalImageElement.complete) {
+              initCropper();
+            } else {
+              originalImageElement.onload = initCropper;
+            }
+          }
+        } else {
+          // Entering Filters or Adjust tab (switching away from Crop)
+          if (cropper) {
+            // Grab the cropped image canvas data URL
+            const croppedSrc = cropper.getCroppedCanvas().toDataURL(fileInput.files[0] ? fileInput.files[0].type : 'image/jpeg');
+            cropper.destroy();
+            cropper = null;
+            
+            // Set the preview image src to the cropped data URL
+            originalImageElement.onload = null;
+            originalImageElement.src = croppedSrc;
+            
+            // Reapply filters to the new cropped preview image element
+            setTimeout(() => {
+              applyCurrentFiltersToPreview();
+            }, 50);
+          }
+        }
+
+        [tabFilters, tabCrop, tabAdjust].forEach(t => t.classList.remove('active'));
+        [panelFilters, panelCrop, panelAdjust].forEach(p => p.style.display = 'none');
+        activeTab.classList.add('active');
+        activePanel.style.display = (activePanel === panelFilters) ? 'flex' : 'block';
+      };
+
+      tabFilters.addEventListener('click', () => switchTab(tabFilters, panelFilters));
+      tabCrop.addEventListener('click', () => switchTab(tabCrop, panelCrop));
+      tabAdjust.addEventListener('click', () => switchTab(tabAdjust, panelAdjust));
+
+      // Preset Filters logic
+      const presetBtns = document.querySelectorAll('.filter-preset-btn');
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          presetBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.getAttribute('data-filter');
+          
+          // Reset manual adjust sliders
+          filterInputs.brightness.value = 100;
+          filterInputs.contrast.value = 100;
+          filterInputs.saturation.value = 100;
+          document.getElementById('brightness-val').textContent = '100%';
+          document.getElementById('contrast-val').textContent = '100%';
+          document.getElementById('saturation-val').textContent = '100%';
+
+          applyCurrentFiltersToPreview();
+        });
+      });
+
+      // Crop Ratio Logic
+      const ratioBtns = document.querySelectorAll('.crop-ratio-btn');
+      ratioBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          ratioBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (cropper) {
+            const ratioVal = parseFloat(btn.getAttribute('data-ratio'));
+            cropper.setAspectRatio(isNaN(ratioVal) ? NaN : ratioVal);
+          }
+        });
+      });
+
+      // Manual Adjust Logic
+      const updateManualFilters = () => {
+        const b = filterInputs.brightness.value;
+        const c = filterInputs.contrast.value;
+        const s = filterInputs.saturation.value;
+        
+        document.getElementById('brightness-val').textContent = `${b}%`;
+        document.getElementById('contrast-val').textContent = `${c}%`;
+        document.getElementById('saturation-val').textContent = `${s}%`;
+        
+        // Remove active state from presets
+        presetBtns.forEach(b => b.classList.remove('active'));
+        currentFilter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+        applyCurrentFiltersToPreview();
+      };
+
+      Object.values(filterInputs).forEach(input => input.addEventListener('input', updateManualFilters));
+
+      const applyCurrentFiltersToPreview = () => {
+        if (originalImageElement) {
+          // If cropper is active, we apply to the cropper container
+          if (cropper) {
+            const cropperCanvas = document.querySelector('.cropper-canvas');
+            if(cropperCanvas) cropperCanvas.style.filter = currentFilter !== 'none' ? currentFilter : '';
+          } else {
+            originalImageElement.style.filter = currentFilter !== 'none' ? currentFilter : '';
+          }
+        }
+      };
+
+      // Handle File Selection
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) {
+          fileNameSpan.textContent = file.name;
+          previewWrapper.innerHTML = '';
+          currentMediaType = file.type;
+          originalImageSrc = '';
+          
+          // Reset state
+          if (cropper) {
+            cropper.destroy();
+            cropper = null;
+          }
+          currentFilter = 'none';
+          presetBtns.forEach(b => b.classList.remove('active'));
+          presetBtns[0].classList.add('active'); // Normal active
+          switchTab(tabFilters, panelFilters);
+
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            let mediaElement;
+            imageEditorControls.style.display = 'none';
+            originalImageElement = null;
+            originalImageSrc = e.target.result; // Store base64 data URL
+
+            if (file.type.startsWith('video/')) {
+              mediaElement = document.createElement('video');
+              mediaElement.src = e.target.result;
+              mediaElement.controls = true;
+              mediaElement.style.maxWidth = '100%';
+              mediaElement.style.maxHeight = '400px';
+              mediaElement.style.borderRadius = 'var(--radius-md)';
+            } else if (file.type.startsWith('audio/')) {
+              mediaElement = document.createElement('audio');
+              mediaElement.src = e.target.result;
+              mediaElement.controls = true;
+              mediaElement.style.width = '100%';
+            } else {
+              mediaElement = document.createElement('img');
+              mediaElement.src = e.target.result;
+              mediaElement.alt = 'Preview';
+              mediaElement.style.maxWidth = '100%';
+              // object-fit contain so it doesn't crop automatically
+              mediaElement.style.objectFit = 'contain';
+              // give a max height so it fits nicely
+              mediaElement.style.maxHeight = '450px';
+              mediaElement.style.display = 'block';
+
+              originalImageElement = mediaElement;
+              imageEditorControls.style.display = 'block';
+              
+              // Add small thumbnails to presets
+              document.querySelectorAll('.filter-preset-preview').forEach(el => {
+                el.style.backgroundImage = `url(${e.target.result})`;
+                el.style.backgroundSize = 'cover';
+              });
+            }
+            previewWrapper.appendChild(mediaElement);
+            previewContainer.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      // Clear Selected Media
+      const clearMediaSelection = () => {
+        fileInput.value = '';
+        fileNameSpan.textContent = 'No file chosen';
+        previewWrapper.innerHTML = '';
+        previewContainer.style.display = 'none';
+        imageEditorControls.style.display = 'none';
+        if (cropper) {
+          cropper.destroy();
+          cropper = null;
+        }
+        originalImageElement = null;
+        originalImageSrc = '';
+        currentMediaType = null;
+      };
+
+      removePreviewBtn.addEventListener('click', clearMediaSelection);
+
+      // Utility to apply filters via Canvas
+      const getEditedImageBlob = () => {
+        return new Promise((resolve) => {
+          if (!originalImageElement) {
+            return resolve(null);
+          }
+          
+          let canvasToFilter;
+          
+          if (cropper) {
+            canvasToFilter = cropper.getCroppedCanvas();
+          } else {
+            canvasToFilter = document.createElement('canvas');
+            canvasToFilter.width = originalImageElement.naturalWidth;
+            canvasToFilter.height = originalImageElement.naturalHeight;
+            const ctx = canvasToFilter.getContext('2d');
+            ctx.drawImage(originalImageElement, 0, 0);
+          }
+
+          if (currentFilter !== 'none') {
+            const finalCanvas = document.createElement('canvas');
+            finalCanvas.width = canvasToFilter.width;
+            finalCanvas.height = canvasToFilter.height;
+            const ctx = finalCanvas.getContext('2d');
+            ctx.filter = currentFilter;
+            ctx.drawImage(canvasToFilter, 0, 0);
+            finalCanvas.toBlob((blob) => resolve(blob), fileInput.files[0].type, 0.9);
+          } else {
+            canvasToFilter.toBlob((blob) => resolve(blob), fileInput.files[0].type, 0.9);
+          }
+        });
+      };
+
+      // Handle Form Submit
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const content = document.getElementById('content').value.trim();
+        if (!content) {
+          toast.error('Post content cannot be empty');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        btnText.textContent = 'Uploading...';
+
+        try {
+          const formData = new FormData();
+          formData.append('content', content);
+          
+          if (fileInput.files[0]) {
+            if (currentMediaType && currentMediaType.startsWith('image/')) {
+              // Get cropped/filtered image blob
+              if (cropper || currentFilter !== 'none') {
+                const editedBlob = await getEditedImageBlob();
+                if (editedBlob) {
+                   formData.append('image', editedBlob, fileInput.files[0].name);
+                } else {
+                   formData.append('image', fileInput.files[0]);
+                }
+              } else {
+                formData.append('image', fileInput.files[0]);
+              }
+            } else {
+              formData.append('image', fileInput.files[0]);
+            }
+          }
+
+          await api.post('/posts', formData, true);
+          
+          toast.success('Post shared successfully!');
+          setTimeout(() => {
+            window.location.href = '/feed';
+          }, 800);
+        } catch (err) {
+          toast.error(err.message || 'Failed to create post');
+          submitBtn.disabled = false;
+          btnText.textContent = 'Share Post';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

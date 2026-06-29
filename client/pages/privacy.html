@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy & Security – ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="/css/privacy.css">
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width:640px; margin:0 auto;">
+      <div>
+        <a href="/feed" class="btn btn-outline" style="margin-bottom:1.5rem; padding:0.5rem 1rem; font-size:0.85rem;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+          Back
+        </a>
+
+        <h2 style="margin-bottom:0.25rem;">Privacy &amp; Security</h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:2rem;">Manage your lock screen, session timeout, and biometric preferences.</p>
+
+        <!-- ── PIN Lock ───────────────────────────────────────── -->
+        <div class="privacy-section">
+          <div class="privacy-section-title">App Lock</div>
+          <div class="card no-edge" style="padding:0; overflow:hidden;">
+
+            <!-- Enable PIN lock toggle -->
+            <div class="privacy-row" id="pin-toggle-row">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--primary-color);"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+                  PIN Lock
+                </div>
+                <div class="privacy-row-desc" id="pin-status-desc">Protect your account with a 4-digit PIN</div>
+              </div>
+              <div class="privacy-row-action">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="pin-toggle">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Change PIN button (shown when PIN is active) -->
+            <div class="privacy-row" id="change-pin-row" style="display:none;" onclick="PrivacyManager.openSetPinFlow(()=>{ toast.success('PIN updated!'); })">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">Change PIN</div>
+                <div class="privacy-row-desc">Update your current 4-digit lock code</div>
+              </div>
+              <div class="privacy-row-action">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+              </div>
+            </div>
+
+            <!-- Lock Now -->
+            <div class="privacy-row" id="lock-now-row" style="display:none;" onclick="PrivacyManager.lock()">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">Lock Now</div>
+                <div class="privacy-row-desc">Immediately lock the app</div>
+              </div>
+              <div class="privacy-row-action" style="color:var(--danger-color);">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Auto-Lock Timer ─────────────────────────────────── -->
+        <div class="privacy-section" id="auto-lock-section" style="display:none;">
+          <div class="privacy-section-title">Auto-Lock Timer</div>
+          <div class="card no-edge" style="padding:0; overflow:hidden;">
+
+            <div class="privacy-row">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">Auto-Lock After Inactivity</div>
+                <div class="privacy-row-desc">App will lock automatically when idle</div>
+              </div>
+              <div class="privacy-row-action">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="autolock-toggle">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="privacy-row" id="autolock-delay-row" style="display:none;">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">Lock After</div>
+                <div class="privacy-row-desc">Inactivity duration before locking</div>
+              </div>
+              <div class="privacy-row-action">
+                <div class="select-pill">
+                  <select id="autolock-delay-select">
+                    <option value="60000">1 minute</option>
+                    <option value="180000">3 minutes</option>
+                    <option value="300000" selected>5 minutes</option>
+                    <option value="600000">10 minutes</option>
+                    <option value="1800000">30 minutes</option>
+                    <option value="3600000">1 hour</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Biometric ──────────────────────────────────────── -->
+        <div class="privacy-section" id="biometric-section" style="display:none;">
+          <div class="privacy-section-title">Biometric Authentication</div>
+          <div class="card no-edge" style="padding:0; overflow:hidden;">
+
+            <div class="privacy-row" id="biometric-row">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--primary-color);"><path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0119.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 004.5 10.5a7.464 7.464 0 01-1.15 3.993m1.989 3.559A11.209 11.209 0 008.25 10.5a3.75 3.75 0 117.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 01-3.6 9.75m6.633-4.596a18.666 18.666 0 01-2.485 5.33"/></svg>
+                  Fingerprint / Face ID
+                </div>
+                <div class="privacy-row-desc" id="biometric-desc">Use your device biometric sensor to unlock</div>
+              </div>
+              <div class="privacy-row-action">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="biometric-toggle">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Session Info ────────────────────────────────────── -->
+        <div class="privacy-section">
+          <div class="privacy-section-title">Session</div>
+          <div class="card no-edge" style="padding:0; overflow:hidden;">
+            <div class="privacy-row" onclick="handleSignOut()">
+              <div class="privacy-row-info">
+                <div class="privacy-row-title" style="color:var(--danger-color);">Sign Out of All Devices</div>
+                <div class="privacy-row-desc">Remove all active sessions and log out</div>
+              </div>
+              <div class="privacy-row-action" style="color:var(--danger-color);">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!auth.requireAuth()) return;
+      PrivacyManager.init();
+
+      const s = PrivacyManager.settings;
+
+      // ── Check WebAuthn support ────────────────────────────────
+      const checkBiometricSupport = async () => {
+        if (!window.PublicKeyCredential) return false;
+        try {
+          return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        } catch { return false; }
+      };
+
+      // ── Initialize UI from saved settings ─────────────────────
+      const initUI = async () => {
+        const pinToggle      = document.getElementById('pin-toggle');
+        const autolockToggle = document.getElementById('autolock-toggle');
+        const bioToggle      = document.getElementById('biometric-toggle');
+        const delaySelect    = document.getElementById('autolock-delay-select');
+
+        const hasPin    = s.hasPin();
+        const autoLock  = s.autoLockEnabled();
+        const bioOn     = s.biometricEnabled();
+        const delay     = s.autoLockDelay().toString();
+
+        // PIN
+        pinToggle.checked = hasPin;
+        updatePinUI(hasPin);
+
+        // Auto-lock
+        autolockToggle.checked = autoLock;
+        document.getElementById('autolock-delay-row').style.display = autoLock ? 'flex' : 'none';
+        if (delay) delaySelect.value = delay;
+
+        // Biometric support check
+        const bioAvail = await checkBiometricSupport();
+        if (bioAvail) {
+          document.getElementById('biometric-section').style.display = 'block';
+          bioToggle.checked = bioOn;
+        } else {
+          document.getElementById('biometric-section').style.display = 'none';
+        }
+      };
+
+      const updatePinUI = (hasPin) => {
+        document.getElementById('change-pin-row').style.display  = hasPin ? 'flex' : 'none';
+        document.getElementById('lock-now-row').style.display    = hasPin ? 'flex' : 'none';
+        document.getElementById('auto-lock-section').style.display = hasPin ? 'block' : 'none';
+        document.getElementById('pin-status-desc').textContent = hasPin
+          ? '✅ PIN is active – your app is protected'
+          : 'Protect your account with a 4-digit PIN';
+      };
+
+      // ── PIN toggle ─────────────────────────────────────────────
+      document.getElementById('pin-toggle').addEventListener('change', function() {
+        if (this.checked) {
+          // Open set PIN flow
+          PrivacyManager.openSetPinFlow(() => {
+            toast.success('PIN lock enabled!');
+            updatePinUI(true);
+            this.checked = true;
+          });
+          // If user closes overlay without setting (no PIN was stored), revert toggle
+          setTimeout(() => {
+            if (!s.hasPin()) {
+              this.checked = false;
+              updatePinUI(false);
+            }
+          }, 100);
+        } else {
+          // Confirm removal
+          if (confirm('Are you sure you want to remove your PIN? Your app will no longer be locked.')) {
+            s.clearPin();
+            s.setAutoLock(false);
+            s.setBiometric(false);
+            PrivacyManager.stopAutoLock();
+            updatePinUI(false);
+            toast.info('PIN removed. App lock disabled.');
+          } else {
+            this.checked = true; // revert
+          }
+        }
+      });
+
+      // ── Auto-lock toggle ──────────────────────────────────────
+      document.getElementById('autolock-toggle').addEventListener('change', function() {
+        s.setAutoLock(this.checked);
+        document.getElementById('autolock-delay-row').style.display = this.checked ? 'flex' : 'none';
+        if (this.checked) {
+          PrivacyManager.restartAutoLock();
+          toast.info(`Auto-lock enabled (${document.getElementById('autolock-delay-select').selectedOptions[0].text})`);
+        } else {
+          PrivacyManager.stopAutoLock();
+          toast.info('Auto-lock disabled');
+        }
+      });
+
+      // ── Auto-lock delay change ────────────────────────────────
+      document.getElementById('autolock-delay-select').addEventListener('change', function() {
+        s.setAutoLockDelay(parseInt(this.value));
+        PrivacyManager.restartAutoLock();
+        toast.success(`Auto-lock set to ${this.selectedOptions[0].text}`);
+      });
+
+      // ── Biometric toggle ──────────────────────────────────────
+      document.getElementById('biometric-toggle').addEventListener('change', function() {
+        s.setBiometric(this.checked);
+        toast.info(this.checked ? 'Biometric unlock enabled' : 'Biometric unlock disabled');
+      });
+
+      // ── Sign out ──────────────────────────────────────────────
+      window.handleSignOut = () => {
+        if (confirm('Sign out and clear all session data?')) {
+          s.clearPin();
+          s.setAutoLock(false);
+          auth.logout();
+        }
+      };
+
+      initUI();
+    });
+  </script>
+</body>
+</html>

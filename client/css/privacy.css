@@ -1,0 +1,414 @@
+/* ============================================================
+   PRIVACY & LOCK SCREEN STYLESHEET
+   PIN keypad, biometric prompt, auto-lock overlay, settings
+   ============================================================ */
+
+/* ─── Lock Overlay ───────────────────────────────────────────── */
+#lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: linear-gradient(145deg, #0f0c29, #302b63, #24243e);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#lock-overlay.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Lock screen header */
+.lock-header {
+  text-align: center;
+  margin-bottom: 2rem;
+  color: white;
+}
+
+.lock-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 1rem;
+  background: rgba(255,255,255,0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px);
+}
+
+.lock-icon svg {
+  width: 28px;
+  height: 28px;
+  color: white;
+}
+
+.lock-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 0.4rem;
+}
+
+.lock-subtitle {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.55);
+}
+
+/* ─── PIN Dots display ───────────────────────────────────────── */
+.pin-dots {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  justify-content: center;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.4);
+  background: transparent;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pin-dot.filled {
+  background: white;
+  border-color: white;
+  transform: scale(1.1);
+}
+
+.pin-dot.shake {
+  animation: pinShake 0.4s ease;
+}
+
+@keyframes pinShake {
+  0%  { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+  100%{ transform: translateX(0); }
+}
+
+/* ─── Number Keypad ──────────────────────────────────────────── */
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  max-width: 280px;
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+
+.keypad-btn {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1px;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(8px);
+}
+
+.keypad-btn:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.keypad-btn:active {
+  background: rgba(255,255,255,0.35);
+  transform: scale(0.92);
+}
+
+.keypad-btn sub {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+.keypad-btn.danger-key {
+  background: transparent;
+  border: none;
+}
+
+.keypad-btn.action-key {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.7);
+  background: transparent;
+  border: none;
+}
+
+/* ─── Fingerprint / Biometric button ────────────────────────── */
+.biometric-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  padding: 0.5rem;
+}
+
+.biometric-btn:hover {
+  color: white;
+}
+
+.biometric-icon {
+  width: 48px;
+  height: 48px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.2);
+  transition: all 0.2s;
+}
+
+.biometric-icon svg {
+  width: 28px;
+  height: 28px;
+  color: rgba(255,255,255,0.8);
+}
+
+.biometric-btn:hover .biometric-icon {
+  background: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.4);
+}
+
+.biometric-btn.scanning .biometric-icon {
+  animation: biometricPulse 1s ease-in-out infinite;
+  border-color: rgba(99, 102, 241, 0.8);
+  background: rgba(99, 102, 241, 0.2);
+}
+
+@keyframes biometricPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  50%       { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+}
+
+/* ─── Lock screen error/success messages ─────────────────────── */
+.lock-msg {
+  font-size: 0.9rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  margin-top: 0.5rem;
+  font-weight: 500;
+  min-height: 28px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.lock-msg.error {
+  background: rgba(239,68,68,0.2);
+  color: #fca5a5;
+}
+
+.lock-msg.success {
+  background: rgba(16,185,129,0.2);
+  color: #6ee7b7;
+}
+
+/* ─── Privacy Settings Page ──────────────────────────────────── */
+.privacy-section {
+  margin-bottom: 2rem;
+}
+
+.privacy-section-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.privacy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.privacy-row:last-child {
+  border-bottom: none;
+}
+
+.privacy-row:hover {
+  background-color: var(--bg-input);
+}
+
+.privacy-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.privacy-row-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.privacy-row-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.privacy-row-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.privacy-row-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.toggle-track::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 3px;
+  top: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.toggle-switch input:checked + .toggle-track {
+  background-color: var(--primary-color);
+}
+
+.toggle-switch input:checked + .toggle-track::before {
+  transform: translateX(22px);
+}
+
+/* ─── Time select ────────────────────────────────────────────── */
+.select-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(99,102,241,0.2);
+  transition: all 0.2s;
+}
+
+.select-pill select {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  outline: none;
+  -webkit-appearance: none;
+}
+
+/* ─── PIN Set/Change modal ───────────────────────────────────── */
+.pin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.pin-modal-backdrop.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.pin-modal {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow-xl);
+  transform: translateY(20px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pin-modal-backdrop.open .pin-modal {
+  transform: translateY(0);
+}
+
+.pin-modal h3 {
+  margin-bottom: 0.5rem;
+}
+
+.pin-modal p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}

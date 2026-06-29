@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <main class="container">
+    <div class="content-grid" style="max-width: var(--max-width-content); margin: 0 auto;">
+      
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+          <h2>Notifications</h2>
+          <button id="mark-read-btn" class="btn btn-outline" style="padding: 0.45rem 0.85rem; font-size: 0.8rem; display:none;">
+            Mark all as read
+          </button>
+        </div>
+
+        <!-- Notifications Container -->
+        <div class="card animate-fade-in" style="display: none;" id="notifications-card">
+          <div id="notifications-list"></div>
+        </div>
+
+        <!-- Skeleton Loaders -->
+        <div id="notification-skeletons">
+          <div class="card" style="padding: 1.25rem; margin-bottom: 0.75rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <div class="skeleton skeleton-avatar" style="width: 40px; height: 40px;"></div>
+              <div class="skeleton" style="height: 12px; width: 60%;"></div>
+            </div>
+          </div>
+          <div class="card" style="padding: 1.25rem; margin-bottom: 0.75rem;">
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <div class="skeleton skeleton-avatar" style="width: 40px; height: 40px;"></div>
+              <div class="skeleton" style="height: 12px; width: 45%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty Notifications state -->
+        <div id="notifications-empty-state" class="card empty-state" style="display: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+          </svg>
+          <h3>You are all caught up!</h3>
+          <p>Activity on your posts, follows, or replies will show up here. Have a great day!</p>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Guard route
+      if (!auth.requireAuth()) return;
+
+      PrivacyManager.init();
+
+      const notifCard = document.getElementById('notifications-card');
+      const notifList = document.getElementById('notifications-list');
+      const skeletons = document.getElementById('notification-skeletons');
+      const emptyState = document.getElementById('notifications-empty-state');
+      const markReadBtn = document.getElementById('mark-read-btn');
+
+      // Create notification HTML element row
+      const createNotificationRow = (notif) => {
+        const row = document.createElement('div');
+        row.className = `notification-row ${notif.read ? 'read' : 'unread'}`;
+        
+        let typeText = '';
+        let targetLink = '';
+        let previewHtml = '';
+
+        if (notif.type === 'follow') {
+          typeText = 'started following you';
+          targetLink = `/profile/${notif.sender.username}`;
+        } else if (notif.type === 'like') {
+          typeText = 'liked your post';
+          targetLink = `/posts/${notif.post._id}`;
+          if (notif.post.image) {
+            previewHtml = `<img src="${notif.post.image}" alt="Post Image" class="notification-post-img">`;
+          } else {
+            previewHtml = `<span class="notification-post-preview">${utils.escapeHtml(notif.post.content)}</span>`;
+          }
+        } else if (notif.type === 'comment') {
+          typeText = 'commented on your post';
+          targetLink = `/posts/${notif.post._id}`;
+          if (notif.post.image) {
+            previewHtml = `<img src="${notif.post.image}" alt="Post Image" class="notification-post-img">`;
+          } else {
+            previewHtml = `<span class="notification-post-preview">${utils.escapeHtml(notif.post.content)}</span>`;
+          }
+        }
+
+        row.innerHTML = `
+          <a href="/profile/${notif.sender.username}">
+            <img src="${notif.sender.profilePicture || '/uploads/default-avatar.png'}" alt="${notif.sender.username}" class="avatar avatar-md">
+          </a>
+          <div class="notification-body">
+            <a href="${targetLink}" class="hover-link">
+              <span class="notification-sender">${notif.sender.fullName}</span> 
+              <span class="notification-type">${typeText}</span>
+            </a>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.15rem;">${utils.formatDate(notif.createdAt)}</div>
+          </div>
+          ${previewHtml}
+        `;
+
+        // Direct click redirection
+        row.addEventListener('click', (e) => {
+          // Avoid triggering link twice if we click the avatar/preview anchor
+          if (e.target.tagName !== 'A' && e.target.parentNode.tagName !== 'A') {
+            window.location.href = targetLink;
+          }
+        });
+
+        return row;
+      };
+
+      // Load Notifications
+      const loadNotifications = async () => {
+        skeletons.style.display = 'block';
+        notifCard.style.display = 'none';
+        emptyState.style.display = 'none';
+
+        try {
+          const res = await api.get('/notifications');
+          const notifications = res.data;
+
+          skeletons.style.display = 'none';
+
+          if (notifications.length === 0) {
+            notifCard.style.display = 'none';
+            emptyState.style.display = 'flex';
+            markReadBtn.style.display = 'none';
+          } else {
+            emptyState.style.display = 'none';
+            notifList.innerHTML = '';
+            
+            notifications.forEach(notif => {
+              notifList.appendChild(createNotificationRow(notif));
+            });
+            
+            notifCard.style.display = 'block';
+
+            // Show mark all as read button if there are unread ones
+            const hasUnread = notifications.some(n => !n.read);
+            if (hasUnread) {
+              markReadBtn.style.display = 'block';
+            } else {
+              markReadBtn.style.display = 'none';
+            }
+          }
+        } catch (err) {
+          toast.error('Failed to load notifications: ' + err.message);
+          skeletons.style.display = 'none';
+        }
+      };
+
+      // Mark all as read function
+      const markAllAsRead = async () => {
+        try {
+          await api.put('/notifications/read');
+          
+          // Clear badge in navbar using global function
+          if (window.Navbar && typeof window.Navbar.updateBadges === 'function') {
+            window.Navbar.updateBadges();
+          } else {
+            const badge = document.getElementById('nav-unread-badge');
+            if (badge) {
+              badge.style.display = 'none';
+              badge.textContent = '0';
+            }
+          }
+          
+          // Reload the list to remove unread styling
+          loadNotifications();
+        } catch (err) {
+          toast.error('Failed to clear notifications: ' + err.message);
+        }
+      };
+
+      // Bind button events
+      markReadBtn.addEventListener('click', markAllAsRead);
+
+      // Auto-trigger mark notifications as read upon viewing the page!
+      // We wait 1.5 seconds so they can see which ones were unread first! This is an amazing premium detail.
+      loadNotifications().then(() => {
+        setTimeout(() => {
+          const unreadRows = document.querySelectorAll('.notification-row.unread');
+          if (unreadRows.length > 0) {
+            markAllAsRead();
+          }
+        }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feed - ConnectHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <!-- Top Navbar Placeholder -->
+  <div id="navbar-placeholder"></div>
+
+  <!-- Main Feed Page Grid Layout -->
+  <main class="container" style="padding-top: 5.5rem;">
+    <div class="feed-layout">
+      
+      <!-- COLUMN 1: Left Navigation Sidebar -->
+      <aside class="left-sidebar-col" id="left-sidebar-placeholder"></aside>
+
+      <!-- COLUMN 2: Centered Feed Column -->
+      <section class="feed-column-centered">
+        
+        <!-- Stories Row Section -->
+        <div class="stories-section" id="stories-section">
+          <!-- Dynamically populated story bubbles -->
+        </div>
+
+        <!-- Create Post Inline Card -->
+        <div class="card create-post-card-feed">
+          <div class="create-post-input-row">
+            <img src="/uploads/default-avatar.png" alt="Avatar" class="create-post-avatar" id="feed-create-avatar">
+            <div class="create-post-input-box" id="open-create-post-trigger">
+              What's on your mind?
+            </div>
+          </div>
+          <div class="create-post-actions-row">
+            <div class="create-post-options">
+              <button class="create-post-option" id="create-post-media-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+                <span>Image</span>
+              </button>
+              <button class="create-post-option" id="create-post-video-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 8.25L12 12m0 0L8.25 8.25M12 12v8.25" />
+                </svg>
+                <span>Video</span>
+              </button>
+              <button class="create-post-option" id="create-post-feeling-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z" />
+                </svg>
+                <span>Feeling</span>
+              </button>
+              <button class="create-post-option" id="create-post-location-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1115 0z" />
+                </svg>
+                <span>Location</span>
+              </button>
+            </div>
+            <button class="btn btn-primary" style="padding:0.4rem 1rem; font-size:0.85rem; border-radius:var(--radius-sm);" id="quick-post-btn">Post</button>
+          </div>
+        </div>
+
+        <!-- Skeleton Loaders -->
+        <div id="feed-skeletons">
+          <div class="card post-card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+              <div class="skeleton skeleton-avatar" style="width: 44px; height: 44px;"></div>
+              <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem;">
+                <div class="skeleton" style="height: 14px; width: 35%;"></div>
+                <div class="skeleton" style="height: 10px; width: 20%;"></div>
+              </div>
+            </div>
+            <div class="skeleton" style="height: 14px; width: 90%; margin-bottom: 0.5rem;"></div>
+            <div class="skeleton" style="height: 140px; width: 100%; margin-top: 1rem; border-radius: var(--radius-md);"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Feed List -->
+        <div id="feed-list"></div>
+
+        <!-- Empty State -->
+        <div id="feed-empty-state" class="card empty-state" style="display: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z" />
+          </svg>
+          <h3>Nothing on your Feed yet</h3>
+          <p>Posts from people you follow or public updates will appear here. Start by creating a post or discovering users.</p>
+          <div style="display:flex; gap:1rem;">
+            <a href="/create-post" class="btn btn-primary">Create Your First Post</a>
+            <a href="/search" class="btn btn-outline">Find People</a>
+          </div>
+        </div>
+
+        <!-- Infinite scroll detector sentinel -->
+        <div id="infinite-scroll-sentinel"></div>
+      </section>
+
+      <!-- COLUMN 3: Right Sidebar Column -->
+      <aside class="right-sidebar-col">
+        
+        <!-- Premium Profile widget card -->
+        <div class="card widget-card profile-widget-card">
+          <div class="profile-widget-cover"></div>
+          <div class="profile-widget-body">
+            <img id="sidebar-avatar" src="/uploads/default-avatar.png" alt="Avatar" class="profile-widget-avatar">
+            <div class="profile-widget-name" id="sidebar-fullname">Pavan Sai</div>
+            <div class="profile-widget-username" id="sidebar-username">@pavan18</div>
+            
+            <div class="profile-widget-stats">
+              <div class="profile-widget-stat">
+                <span class="profile-widget-stat-num" id="sidebar-stat-posts">0</span>
+                <span class="profile-widget-stat-name">Posts</span>
+              </div>
+              <div class="profile-widget-stat">
+                <span class="profile-widget-stat-num" id="sidebar-stat-followers">0</span>
+                <span class="profile-widget-stat-name">Followers</span>
+              </div>
+              <div class="profile-widget-stat">
+                <span class="profile-widget-stat-num" id="sidebar-stat-following">0</span>
+                <span class="profile-widget-stat-name">Following</span>
+              </div>
+            </div>
+            
+            <div class="profile-widget-actions">
+              <a href="/edit-profile" class="btn btn-outline" style="flex:1; padding:0.45rem; font-size:0.8rem;">Edit Profile</a>
+              <a href="" class="btn btn-secondary" style="flex:1; padding:0.45rem; font-size:0.8rem;" id="sidebar-view-profile-btn">View Profile</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggested Users Widget -->
+        <div class="card widget-card">
+          <div class="widget-title">
+            Suggested for you
+            <span>See All</span>
+          </div>
+          <div class="widget-list" id="sidebar-suggestions-list">
+            <!-- Dynamically populated suggested users -->
+          </div>
+        </div>
+
+        <!-- Trending Topics Widget -->
+        <div class="card widget-card">
+          <div class="widget-title">
+            🔥 Trending Topics
+          </div>
+          <div class="widget-list" id="sidebar-trending-list">
+            <!-- Dynamically populated trending hashtags -->
+          </div>
+        </div>
+
+        <!-- Active Friends Widget -->
+        <div class="card widget-card">
+          <div class="widget-title">
+            Active Friends
+          </div>
+          <div class="widget-list" id="sidebar-active-list">
+            <!-- Dynamically populated active list -->
+          </div>
+        </div>
+
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Stories Player Lightbox modal -->
+  <div id="story-lightbox" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.95); z-index:900; align-items:center; justify-content:center;">
+    <div style="width:100%; max-width:420px; height:90vh; position:relative; display:flex; flex-direction:column; background:#111; border-radius:var(--radius-md); overflow:hidden; box-shadow:0 0 40px rgba(0,0,0,0.8);">
+      
+      <!-- Progress bars indicator -->
+      <div style="display:flex; gap:4px; padding:10px; width:100%; position:absolute; top:0; left:0; z-index:910;">
+        <div style="flex:1; height:3px; background:rgba(255,255,255,0.3); border-radius:2px; overflow:hidden;">
+          <div id="story-progress-bar" style="width:0%; height:100%; background:#fff; transition: width 0.05s linear;"></div>
+        </div>
+      </div>
+
+      <!-- Story header -->
+      <div style="display:flex; align-items:center; gap:10px; padding:15px; position:absolute; top:8px; left:0; width:100%; z-index:910;">
+        <img id="story-player-avatar" src="/uploads/default-avatar.png" alt="Avatar" style="width:36px; height:36px; border-radius:50%; border:2px solid #fff; object-fit:cover;">
+        <span id="story-player-username" style="font-weight:600; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.8);">Rahul</span>
+        <button id="story-player-close" style="margin-left:auto; background:none; border:none; color:#fff; cursor:pointer; font-size:1.5rem; text-shadow:0 1px 3px rgba(0,0,0,0.8);">&times;</button>
+      </div>
+
+      <!-- Story image content -->
+      <img id="story-player-img" src="" alt="Story" style="width:100%; height:100%; object-fit:cover;">
+    </div>
+  </div>
+
+  <!-- Core Javascript -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/toast.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/components/navbar.js"></script>
+  <script src="/js/privacy.js"></script>
+  <script src="/components/post-card.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Authenticate page access
+      if (!auth.requireAuth()) return;
+
+      PrivacyManager.init();
+
+      const feedList = document.getElementById('feed-list');
+      const skeletons = document.getElementById('feed-skeletons');
+      const emptyState = document.getElementById('feed-empty-state');
+      const feedCreateAvatar = document.getElementById('feed-create-avatar');
+
+      // Populate Create Post avatar preview
+      const user = auth.getCurrentUser();
+      if (user && feedCreateAvatar) {
+        feedCreateAvatar.src = user.profilePicture || '/uploads/default-avatar.png';
+      }
+
+      // Triggers for create post
+      const navigateToCreate = () => { window.location.href = '/create-post'; };
+      document.getElementById('open-create-post-trigger').addEventListener('click', navigateToCreate);
+      document.getElementById('create-post-media-btn').addEventListener('click', navigateToCreate);
+      document.getElementById('create-post-video-btn').addEventListener('click', navigateToCreate);
+      document.getElementById('create-post-feeling-btn').addEventListener('click', navigateToCreate);
+      document.getElementById('create-post-location-btn').addEventListener('click', navigateToCreate);
+      document.getElementById('quick-post-btn').addEventListener('click', navigateToCreate);
+
+      // ── Populate Sidebar details ──────────────────────────────
+      const loadSidebarDetails = async () => {
+        if (!user) return;
+        document.getElementById('sidebar-avatar').src = user.profilePicture || '/uploads/default-avatar.png';
+        document.getElementById('sidebar-fullname').textContent = user.fullName;
+        document.getElementById('sidebar-username').textContent = `@${user.username}`;
+        document.getElementById('sidebar-view-profile-btn').href = `/profile/${user.username}`;
+
+        try {
+          const res = await api.get('/users/dashboard');
+          const stats = res.data;
+          document.getElementById('sidebar-stat-posts').textContent = stats.totalPosts;
+          document.getElementById('sidebar-stat-followers').textContent = stats.followersCount;
+          document.getElementById('sidebar-stat-following').textContent = stats.followingCount;
+        } catch (err) {
+          console.error('Sidebar load failed:', err);
+        }
+      };
+
+      // ── Populate Stories Section ───────────────────────────────
+      let activeStoriesList = [];
+      let currentStoryIndex = 0;
+      let storyTimer = null;
+
+      const loadStories = async () => {
+        const storiesSection = document.getElementById('stories-section');
+        try {
+          const res = await api.get('/stories');
+          activeStoriesList = res.data;
+
+          storiesSection.innerHTML = '';
+
+          // Always add a "Your Story" bubble at the front
+          const selfBubble = document.createElement('div');
+          selfBubble.className = 'story-card';
+          selfBubble.innerHTML = `
+            <div class="story-avatar-container" style="border: 2px dashed var(--primary-color);">
+              <img src="${user.profilePicture || '/uploads/default-avatar.png'}" alt="Your Story" class="story-avatar">
+            </div>
+            <span class="story-username">Your Story</span>
+          `;
+          selfBubble.addEventListener('click', () => {
+            toast.info("Stories last for 24h. Post one via the Story Creator!");
+          });
+          storiesSection.appendChild(selfBubble);
+
+          if (activeStoriesList.length === 0) {
+            return;
+          }
+
+          activeStoriesList.forEach((st, idx) => {
+            const card = document.createElement('div');
+            card.className = 'story-card';
+            card.innerHTML = `
+              <div class="story-avatar-container" id="story-avatar-${st._id}">
+                <img src="${st.author.profilePicture || '/uploads/default-avatar.png'}" alt="${st.author.username}" class="story-avatar">
+              </div>
+              <span class="story-username">${st.author.username}</span>
+            `;
+            
+            card.addEventListener('click', () => {
+              openStoryPlayer(idx);
+            });
+            storiesSection.appendChild(card);
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      // Story Player Modal Logic
+      const openStoryPlayer = (index) => {
+        if (index < 0 || index >= activeStoriesList.length) {
+          document.getElementById('story-lightbox').style.display = 'none';
+          if (storyTimer) clearInterval(storyTimer);
+          return;
+        }
+
+        currentStoryIndex = index;
+        const story = activeStoriesList[index];
+        const lightbox = document.getElementById('story-lightbox');
+        const progressBar = document.getElementById('story-progress-bar');
+        const storyImg = document.getElementById('story-player-img');
+        const storyAvatar = document.getElementById('story-player-avatar');
+        const storyUser = document.getElementById('story-player-username');
+
+        storyImg.src = story.mediaUrl;
+        storyAvatar.src = story.author.profilePicture || '/uploads/default-avatar.png';
+        storyUser.textContent = story.author.fullName;
+
+        lightbox.style.display = 'flex';
+        
+        const bubbleContainer = document.getElementById(`story-avatar-${story._id}`);
+        if (bubbleContainer) bubbleContainer.classList.add('viewed');
+
+        // Progress bar animation
+        let width = 0;
+        progressBar.style.width = '0%';
+        
+        if (storyTimer) clearInterval(storyTimer);
+        storyTimer = setInterval(() => {
+          if (width >= 100) {
+            clearInterval(storyTimer);
+            openStoryPlayer(currentStoryIndex + 1);
+          } else {
+            width += 1;
+            progressBar.style.width = width + '%';
+          }
+        }, 30); // 3 seconds duration
+      };
+
+      // Register next/prev click gestures on stories lightbox image
+      const storyImgEl = document.getElementById('story-player-img');
+      storyImgEl.addEventListener('click', (e) => {
+        const rect = storyImgEl.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        if (clickX < rect.width * 0.3) {
+          // Go previous
+          openStoryPlayer(currentStoryIndex - 1);
+        } else {
+          // Go next
+          openStoryPlayer(currentStoryIndex + 1);
+        }
+      });
+
+      document.getElementById('story-player-close').addEventListener('click', () => {
+        if (storyTimer) clearInterval(storyTimer);
+        document.getElementById('story-lightbox').style.display = 'none';
+      });
+
+      // ── Populate Suggested Users widget ──────────────────────
+      const loadSuggestedUsers = async () => {
+        const suggestionsList = document.getElementById('sidebar-suggestions-list');
+        try {
+          const res = await api.get('/users/suggested');
+          const users = res.data;
+
+          if (users.length === 0) {
+            suggestionsList.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">No recommendations at this time.</div>';
+            return;
+          }
+
+          suggestionsList.innerHTML = '';
+          users.forEach(u => {
+            const item = document.createElement('div');
+            item.className = 'widget-user-item';
+            item.innerHTML = `
+              <div class="widget-user-info">
+                <a href="/profile/${u.username}">
+                  <img src="${u.profilePicture || '/uploads/default-avatar.png'}" alt="Avatar" class="widget-user-avatar">
+                </a>
+                <div class="widget-user-names">
+                  <a href="/profile/${u.username}" class="widget-user-fullname hover-link">${u.fullName}</a>
+                  <span class="widget-user-username">@${u.username} • ${u.mutualFriends} mutual friends</span>
+                </div>
+              </div>
+              <button class="widget-follow-btn" data-id="${u._id}">Follow</button>
+            `;
+            
+            const btn = item.querySelector('.widget-follow-btn');
+            btn.addEventListener('click', async (e) => {
+              e.preventDefault();
+              try {
+                await api.post(`/users/${u._id}/follow`);
+                btn.textContent = 'Following';
+                btn.style.color = 'var(--text-muted)';
+                btn.disabled = true;
+                toast.success(`You followed ${u.fullName}`);
+                
+                // Refresh sidebar counters (followers, following)
+                loadSidebarDetails();
+
+                // Beautiful premium slide-out animation to remove followed user
+                setTimeout(() => {
+                  item.style.transition = 'all 0.35s cubic-bezier(0.4, 0, 0.2, 1)';
+                  item.style.opacity = '0';
+                  item.style.transform = 'translateX(24px)';
+                  setTimeout(() => {
+                    item.remove();
+                    // If suggestions list is empty, reload suggestions from API
+                    if (suggestionsList.children.length === 0) {
+                      loadSuggestedUsers();
+                    }
+                  }, 350);
+                }, 850);
+              } catch (err) {
+                toast.error(err.message || 'Failed to follow user');
+              }
+            });
+            suggestionsList.appendChild(item);
+          });
+        } catch (err) {
+          console.error('Failed to load suggested users:', err);
+        }
+      };
+
+      // ── Populate Trending Topics ──────────────────────────────
+      const loadTrendingTopics = async () => {
+        const trendingList = document.getElementById('sidebar-trending-list');
+        try {
+          const res = await api.get('/posts/trending');
+          const tags = res.data;
+
+          trendingList.innerHTML = '';
+          tags.forEach(t => {
+            const item = document.createElement('div');
+            item.className = 'trending-item';
+            item.innerHTML = `
+              <span class="trending-tag">${t.tag}</span>
+              <span class="trending-posts">${t.count} posts</span>
+            `;
+            item.addEventListener('click', () => {
+              window.location.href = `/search?q=${encodeURIComponent(t.tag)}`;
+            });
+            trendingList.appendChild(item);
+          });
+        } catch (err) {
+          console.error('Failed to load trending topics:', err);
+        }
+      };
+
+      // ── Populate Active Friends Widget ───────────────────────────
+      const loadActiveFriends = async () => {
+        const activeList = document.getElementById('sidebar-active-list');
+        try {
+          const res = await api.get('/users/suggested');
+          const users = res.data;
+
+          activeList.innerHTML = '';
+          if (users.length === 0) {
+            activeList.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">No online friends.</div>';
+            return;
+          }
+
+          users.slice(0, 4).forEach(u => {
+            const item = document.createElement('div');
+            item.className = 'widget-user-item';
+            item.style.cursor = 'pointer';
+            item.innerHTML = `
+              <div class="widget-user-info">
+                <div style="position:relative;">
+                  <img src="${u.profilePicture || '/uploads/default-avatar.png'}" alt="Avatar" class="widget-user-avatar" style="width:34px; height:34px; border-radius:50%;">
+                  <span style="position:absolute; bottom:0; right:0; width:10px; height:10px; background:#10b981; border:2px solid var(--bg-card); border-radius:50%;"></span>
+                </div>
+                <div class="widget-user-names" style="margin-left:0.5rem;">
+                  <span class="widget-user-fullname hover-link" style="font-weight:600; font-size:0.85rem;">${u.fullName}</span>
+                  <span class="widget-user-username" style="color:#10b981; font-size:0.75rem;">Online</span>
+                </div>
+              </div>
+            `;
+            item.addEventListener('click', () => {
+              window.location.href = `/messages/${u._id}`;
+            });
+            activeList.appendChild(item);
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+
+      // ── Load & Pagination/Infinite Scroll Feed ────────────────
+      let allPosts = [];
+      let currentRenderIndex = 0;
+      const renderLimit = 5;
+
+      const renderNextPosts = () => {
+        const nextChunk = allPosts.slice(currentRenderIndex, currentRenderIndex + renderLimit);
+        if (nextChunk.length === 0) return;
+
+        nextChunk.forEach(post => {
+          const card = PostCard.create(post, () => {
+            // Delete callback - reload feed
+            loadFeed();
+            loadSidebarDetails();
+          });
+          feedList.appendChild(card);
+        });
+
+        currentRenderIndex += nextChunk.length;
+      };
+
+      const loadFeed = async () => {
+        try {
+          const res = await api.get('/posts/feed');
+          allPosts = res.data;
+
+          skeletons.style.display = 'none';
+
+          if (allPosts.length === 0) {
+            emptyState.style.display = 'flex';
+            feedList.innerHTML = '';
+          } else {
+            emptyState.style.display = 'none';
+            feedList.innerHTML = '';
+            currentRenderIndex = 0;
+            renderNextPosts();
+          }
+        } catch (err) {
+          toast.error('Failed to load your feed: ' + err.message);
+          skeletons.style.display = 'none';
+        }
+      };
+
+      // Infinite Scroll Sentinel Observer
+      const observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && currentRenderIndex < allPosts.length) {
+          renderNextPosts();
+        }
+      }, { threshold: 0.5 });
+      observer.observe(document.getElementById('infinite-scroll-sentinel'));
+
+      // Initialize
+      loadSidebarDetails();
+      loadStories();
+      loadSuggestedUsers();
+      loadTrendingTopics();
+      loadActiveFriends();
+      loadFeed();
+    });
+  </script>
+</body>
+</html>
